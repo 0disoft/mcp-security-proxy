@@ -61,23 +61,9 @@ export async function runApprovalHookConformance(
   const abortAfterMs = resolveBoundedTimeout(options.abortAfterMs, defaultAbortAfterMs, "abortAfterMs");
   const settleTimeoutMs = resolveBoundedTimeout(options.settleTimeoutMs, defaultSettleTimeoutMs, "settleTimeoutMs");
   const cases = [
-    await checkExpectedResult(
-      adapter,
-      "approve",
-      true,
-      "explicit-approval",
-      "approval_hook.approve_valid",
-      settleTimeoutMs
-    ),
-    await checkExpectedResult(
-      adapter,
-      "reject",
-      false,
-      "explicit-rejection",
-      "approval_hook.reject_valid",
-      settleTimeoutMs
-    ),
-    await checkExpectedError(adapter, settleTimeoutMs),
+    await checkSingleRequest(adapter, "approve", settleTimeoutMs),
+    await checkSingleRequest(adapter, "reject", settleTimeoutMs),
+    await checkSingleRequest(adapter, "error", settleTimeoutMs),
     await checkAbort(adapter, abortAfterMs, settleTimeoutMs),
     await checkConcurrentIsolation(adapter, settleTimeoutMs)
   ];
@@ -88,14 +74,18 @@ export async function runApprovalHookConformance(
   });
 }
 
-async function checkExpectedResult(
+const singleRequestCases = {
+  approve: { id: "explicit-approval", passCode: "approval_hook.approve_valid" },
+  reject: { id: "explicit-rejection", passCode: "approval_hook.reject_valid" },
+  error: { id: "hook-error", passCode: "approval_hook.error_rejected" }
+} as const;
+
+async function checkSingleRequest(
   adapter: ApprovalHookConformanceAdapter,
-  scenario: "approve" | "reject",
-  expected: boolean,
-  id: ApprovalHookConformanceCaseId,
-  passCode: ApprovalHookConformanceCode,
+  scenario: keyof typeof singleRequestCases,
   settleTimeoutMs: number
 ): Promise<ApprovalHookConformanceCaseResult> {
+  const { id, passCode } = singleRequestCases[scenario];
   const hook = await createScenarioHook(adapter, scenario, settleTimeoutMs);
   if (!hook) {
     return result(id, false, "approval_hook.adapter_setup_failed");
@@ -110,40 +100,18 @@ async function checkExpectedResult(
     if (observed.status === "timed_out") {
       return result(id, false, "approval_hook.not_settled");
     }
+    if (scenario === "error") {
+      return observed.status === "rejected"
+        ? result(id, true, passCode)
+        : result(id, false, "approval_hook.unexpected_result");
+    }
     if (observed.status !== "fulfilled") {
       return result(id, false, "approval_hook.unexpected_error");
     }
-    if (!isApprovalResult(observed.value) || observed.value.approved !== expected) {
+    if (!isApprovalResult(observed.value) || observed.value.approved !== (scenario === "approve")) {
       return result(id, false, "approval_hook.unexpected_result");
     }
     return result(id, true, passCode);
-  } finally {
-    controller.abort();
-  }
-}
-
-async function checkExpectedError(
-  adapter: ApprovalHookConformanceAdapter,
-  settleTimeoutMs: number
-): Promise<ApprovalHookConformanceCaseResult> {
-  const id = "hook-error";
-  const hook = await createScenarioHook(adapter, "error", settleTimeoutMs);
-  if (!hook) {
-    return result(id, false, "approval_hook.adapter_setup_failed");
-  }
-  const controller = new AbortController();
-  try {
-    const observed = await observeHookWithin(
-      hook,
-      createRequest("approval-conformance-error", controller.signal),
-      settleTimeoutMs
-    );
-    if (observed.status === "timed_out") {
-      return result(id, false, "approval_hook.not_settled");
-    }
-    return observed.status === "rejected"
-      ? result(id, true, "approval_hook.error_rejected")
-      : result(id, false, "approval_hook.unexpected_result");
   } finally {
     controller.abort();
   }
