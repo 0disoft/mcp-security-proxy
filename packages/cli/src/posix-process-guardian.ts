@@ -199,6 +199,14 @@ function createGuardianShutdown(upstream: ChildProcess, graceMs: number) {
     },
     markExited() {
       upstreamExited = true;
+      // A surviving group can keep the pipes open even after its leader exits.
+      if (!upstream.pid || forceCleanup) return;
+      try {
+        process.kill(-upstream.pid, 0);
+      } catch {
+        return;
+      }
+      terminate();
     },
     async finish(exitCode: number) {
       if (parentInputClosed || forceCleanup || shutdownTimer) {

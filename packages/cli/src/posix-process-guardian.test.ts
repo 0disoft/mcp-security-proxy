@@ -132,6 +132,40 @@ describe("POSIX process guardian", () => {
     }
   );
 
+  it.skipIf(process.platform === "win32")(
+    "cleans up inherited pipes after a server crash while the client remains connected",
+    async () => {
+      const worker = `
+        process.on("SIGTERM", () => console.error("terminating"));
+        process.send("ready");
+        setTimeout(() => { console.error("survived"); process.exit(0); }, 3500);
+      `;
+      const server = `
+        const child = require("node:child_process").spawn(process.execPath, ["-e", ${JSON.stringify(worker)}], {
+          stdio: ["ignore", "inherit", "inherit", "ipc"]
+        });
+        child.once("message", () => {
+          console.log(child.pid);
+          process.exit(19);
+        });
+      `;
+      const upstream = spawnPosixGuardedUpstream(
+        { executable: process.execPath, argv: ["-e", server] },
+        {},
+        { shutdownGraceMs: 40 },
+        { guardianEntryPath: fileURLToPath(new URL("../dist/posix-process-guardian.js", import.meta.url)) }
+      );
+      let diagnostics = "";
+      const drained = once(upstream.stderr!, "end");
+      upstream.stderr!.on("data", (chunk: Buffer) => {
+        diagnostics += chunk.toString();
+      });
+      await expect(upstream.exit).resolves.toBe(19);
+      await drained;
+      expect(diagnostics.trim()).toBe("terminating");
+    }
+  );
+
   it("refuses to create the POSIX guardian on Windows", () => {
     const spawnGuardian = vi.fn();
 
