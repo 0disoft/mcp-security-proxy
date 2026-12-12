@@ -93,7 +93,9 @@ export function networkRuleMatches(
 
     return rules.some((rule) => {
       const domainMatches = (rule.domains ?? []).some((domain) => hostMatchesDomain(normalized.host, domain));
-      const ipMatches = normalized.ip ? (rule.ips ?? []).includes(normalized.ip) : false;
+      const ipMatches =
+        normalized.ip !== undefined &&
+        (rule.ips ?? []).some((ip) => normalizeIpAddress(ip.toLowerCase()) === normalized.ip);
       return domainMatches || ipMatches;
     });
   };
