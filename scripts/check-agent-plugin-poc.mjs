@@ -19,6 +19,24 @@ const policy = readJson(policyPath);
 const lock = readJson("agent-plugin/package-lock.json");
 const guide = readFileSync(join(root, pluginRoot, "README.md"), "utf8");
 const packageManifest = readJson("packages/cli/package.json");
+// The excluded demo installs a public CLI. Until publication the workspace
+// candidate has no registry integrity hash and must not replace that pin.
+const currentReceipt = "docs/ops/publications/" + packageManifest.version + ".publication.json";
+const publishing = packageManifest.version === "1.9.0" && !existsSync(currentReceipt);
+const receipt = readJson(publishing ? "docs/ops/publications/0.2.0-alpha.5.publication.json" : currentReceipt);
+if (!publishing && packageManifest.version !== plugin.version) {
+  failures.push("The published CLI and demo versions must match");
+}
+const published = receipt.packages.find((item) => item.name === packageManifest.name);
+if (
+  receipt.status !== "completed" ||
+  receipt.releaseVersion !== plugin.version ||
+  published?.version !== plugin.version ||
+  !published.integrity ||
+  published.integrity !== lock.packages?.["node_modules/" + packageManifest.name]?.integrity
+) {
+  failures.push("Agent Plugin CLI must match the version and integrity of its published receipt");
+}
 
 assertExactKeys(pluginPath, plugin, ["$schema", "description", "homepage", "license", "name", "repository", "version"]);
 if (plugin.$schema !== pluginSchema) {
@@ -27,8 +45,8 @@ if (plugin.$schema !== pluginSchema) {
 if (plugin.name !== "mcp-security-proxy") {
   failures.push(`${pluginPath}: unexpected plugin name`);
 }
-if (plugin.version !== packageManifest.version || runtimePackage.version !== packageManifest.version) {
-  failures.push(`${pluginPath}: plugin and runtime package versions must match packages/cli/package.json`);
+if (plugin.version !== receipt.releaseVersion || runtimePackage.version !== receipt.releaseVersion) {
+  failures.push(`${pluginPath}: plugin and runtime package versions must match the published CLI`);
 }
 const cli = packageManifest.name;
 const version = plugin.version;
@@ -42,9 +60,9 @@ if (
   failures.push("Agent Plugin README and lockfile must match the pinned CLI version");
 }
 if (plugin.license !== packageManifest.license || runtimePackage.license !== packageManifest.license) {
-  failures.push(`${pluginPath}: plugin and runtime package licenses must match packages/cli/package.json`);
+  failures.push(`${pluginPath}: plugin and runtime package licenses must match the published CLI`);
 }
-if (runtimePackage.dependencies?.[packageManifest.name] !== packageManifest.version) {
+if (runtimePackage.dependencies?.[packageManifest.name] !== plugin.version) {
   failures.push(`${runtimePackagePath}: published CLI dependency must be pinned to the plugin version`);
 }
 

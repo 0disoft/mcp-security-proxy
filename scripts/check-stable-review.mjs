@@ -23,6 +23,15 @@ export function review(packet, head, load) {
   assert.equal(packet.targetCommit, head);
   const { deprecatedIn, migratedIn, migrationNote } = packet.cycle;
   assert.equal(migrationNote, "docs/library/migration-guide.md");
+  if (packet.releaseVersion === "1.9.0" && packet.betaHistoryException === "owner-approved-1.9.0") {
+    assert.equal(packet.priorVersion, "0.2.0-alpha.5");
+    const prior = load(packet.priorVersion);
+    assert.equal(prior.status, "completed");
+    assert.equal(prior.releaseVersion, packet.priorVersion);
+    assert.match(prior.releaseCommit, /^[a-f0-9]{40}$/u);
+    checkEvidence(packet);
+    return [prior];
+  }
   assert.equal(packet.priorVersion, migratedIn);
   const receipts = [deprecatedIn, migratedIn].map((version) => {
     assert.match(version, /^0\.3\.0-beta(?:\.\d+)?$/u);
@@ -35,13 +44,16 @@ export function review(packet, head, load) {
   assert.notEqual(deprecatedIn, migratedIn);
   assert.notEqual(receipts[0].releaseCommit, receipts[1].releaseCommit);
   assert.ok(Date.parse(receipts[0].publishedAt) < Date.parse(receipts[1].publishedAt));
+  checkEvidence(packet);
+  return receipts;
+}
+function checkEvidence(packet) {
   for (const key of required)
     assert.match(
       packet.evidence[key],
       /^https:\/\/github\.com\/0disoft\/mcp-security-proxy\/actions\/runs\/[1-9]\d*$/u,
       key
     );
-  return receipts;
 }
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   assert.equal(git("status", "--porcelain"), "", "Use a clean checkout and an external review packet");
@@ -50,7 +62,13 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const [before, after] = review(packet, head, (version) =>
     JSON.parse(git("show", "HEAD:docs/ops/publications/" + version + ".publication.json"))
   );
-  git("merge-base", "--is-ancestor", before.releaseCommit, after.releaseCommit);
-  git("merge-base", "--is-ancestor", after.releaseCommit, head);
+  if (after) {
+    git("merge-base", "--is-ancestor", before.releaseCommit, after.releaseCommit);
+    git("merge-base", "--is-ancestor", after.releaseCommit, head);
+  } else {
+    assert.equal(JSON.parse(git("show", "HEAD:packages/cli/package.json")).version, "1.9.0");
+    assert.ok(git("show", "HEAD:docs/ops/stable-review.md").includes("Single release exception for 1.9.0"));
+    git("merge-base", "--is-ancestor", before.releaseCommit, head);
+  }
   console.log("Packet structure verified. Maintainer evidence review required.");
 }

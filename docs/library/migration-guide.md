@@ -41,14 +41,20 @@ Migration notes must include:
 - security impact, especially when behavior can allow or deny different MCP tool calls
 - rollback or downgrade notes when possible
 
-## Unreleased 1.9 changes
+## Release 1.9.0
+
+The approved `1.9.0` candidate includes the following changes since the last
+published alpha. The intervening milestones below refer to source development.
+Upgrade the five packages as one set. Review v1 to v2 changes before switching.
+
+## 1.9 changes
 
 The additive version export needs no policy conversion. Run `pnpm run package-surface`
 to install the local candidate packages in isolation, compile a TypeScript consumer and
 exercise `migrate policy` followed by `migrate verify`. Review your own migration with
 representative cases before replacing a policy. Keep the original file to roll back.
 
-## Unreleased 1.8 changes
+## 1.8 changes
 
 Extend strict ops readers for optional `change` metadata and handle `verification_failed`
 and `access_expanded` in reload switches. Host implementations of `FleetSupervisor` must
@@ -56,7 +62,7 @@ provide `applyPolicies`. Existing `startFleet` callers receive this method autom
 To downgrade, stop submitting stages, preserve the active per-server policies and launch
 the previous runtime from reviewed files. Retain a compatible reader for prior logs.
 
-## Unreleased 1.7 changes
+## 1.7 changes
 
 Recompile exhaustive audit switches with a `call-completed` case and update strict v2 audit
 and v1 ops validators before enabling recording. Count calls from `call-decision` only.
@@ -64,7 +70,7 @@ Leave `auditCompletion` and `measureLatency` unset to retain existing writer out
 Trace consumers should accept the additional status field and text heading. On downgrade
 keep readers capable of processing previously written events.
 
-## Unreleased 1.6 development changes
+## 1.6 development changes
 
 Existing text policies and suites without responses remain valid. Narrow
 `toolPolicy.result` by format when reading its text-specific `sensitive` field.
@@ -74,7 +80,7 @@ For rollback, unpublish affected tools and restore the previous reviewed policy
 and invocation-only suites before switching binaries. Removing an inspection
 rule while leaving a tool published could expose its entire response.
 
-## Unreleased 1.5 development changes
+## 1.5 development changes
 
 Existing policies, captures and audit documents require no conversion. CLI consumers
 should accept new lint warnings and handle per-tool and per-binding changes in place
@@ -85,7 +91,7 @@ To roll back, remove the new flags, explanation imports and detailed report pars
 then restore the previous CLI and package set. Keep a reviewed copy of the original
 policy until the draft has passed verification.
 
-## Unreleased 1.4 development changes
+## 1.4 development changes
 
 Existing complete single-page captures, verification arrays and baseline files
 remain usable. Remove duplicate tool names across the entire capture. Split large
@@ -96,7 +102,7 @@ into a complete result only if it fits the old frame budget, and split suites in
 arrays of up to 256 cases. Remove the new switches and SDK imports. Keep 1.4 for
 captures that cannot fit one frame or require the actual page generation.
 
-## Unreleased 1.3 development changes
+## 1.3 development changes
 
 Existing conforming policies and suites need no conversion. Comparison and verification
 use shared capture checks. Supply a complete list without `nextCursor`, exactly one
@@ -105,7 +111,7 @@ params or recapture malformed responses before replay. To roll back, switch embe
 verification to the 1.2 CLI and remove imports of the new SDK symbols before restoring
 the previous package set. Policy revisions retain the 1.2 format.
 
-## Unreleased 1.2 development changes
+## 1.2 development changes
 
 Existing policy and fleet documents need no edits. Verification suites require v2.
 Keep the original comparison array for diff-policy and migrate verify. For the new
@@ -114,7 +120,7 @@ See the [examples](../cli/README.md#verify-a-policy-or-fleet-offline). For rollb
 remove verification steps, restore the 1.1 executable and replace replay API calls
 with the previous host integration. No persisted state conversion is required.
 
-## Unreleased 1.1 development changes
+## 1.1 development changes
 
 Existing policies, fleets, approval hooks and log files need no conversion. Review new
 `diff-policy --cases` reports before enabling the optional expansion gate. Preserve stable
@@ -123,7 +129,7 @@ back, remove the new flags and trace command from scripts and restore the 1.0 ex
 The gate only covers the supplied cases and preview decisions. It does not execute tools,
 check returned content or predict how a human reviewer would respond.
 
-## Unreleased 1.0 development changes
+## 1.0 development changes
 
 Keep the old executable, policy, fleet and logs. Build the source CLI and use fresh output
 paths. The published alpha remains separate. A v1 normalized call has lost the field positions
@@ -156,7 +162,7 @@ node "$cli" migrate verify --before old.json --after next.json --profile local -
    the old executable, host adapter and original files, then restart. Keep v2 logs separate.
    Cross-version hot reload and reverse conversion are unsupported.
 
-## Unreleased 0.8 development changes
+## 0.8 development changes
 
 Existing run and runStdioProxy callers need no changes. Add `fleet` to exhaustive CLI
 switches. The launch manifest is separate from msp.policy.v1. Review each exported
@@ -166,7 +172,7 @@ To downgrade, export the reviewed effective policies, configure each correspondi
 command separately and restore the previous binary. Recheck limits because older
 CLI versions cannot apply all per-server settings.
 
-## Unreleased 0.7 development changes
+## 0.7 development changes
 
 Add `audit` to exhaustive CLI switches. Embedders can implement the four optional
 callbacks in [public-api.md](public-api.md) before opting into the new commands.
@@ -177,7 +183,7 @@ It accepts only command/args descriptors without extra fields. To downgrade, rem
 new options, keep archives outside the active path and restore the previous executable.
 Calls requiring approval then fail closed unless an embedding host supplies a hook.
 
-## Unreleased 0.6 development changes
+## 0.6 development changes
 
 Existing policies keep their behavior. The new fields are opt-in additions to the draft v1
 schema. Upgrade all readers before adding them. Exhaustive command and decision handlers
@@ -191,7 +197,7 @@ Use simulate instead of eval-call for requests with structured constraints. Olde
 reject the new fields. Roll back with a previously reviewed compatible policy and binary
 together, since dropping tool checks can expand permissions.
 
-## Unreleased 0.5 development changes
+## 0.5 development changes
 
 Core consumers may call `compilePolicy` once per validated document. Existing
 `evaluateToolCall` calls remain supported. No policy or audit schema migration is required.
@@ -205,7 +211,7 @@ CLI operators should use regular files for audit and ops logs. Symlink destinati
 rejected. New log files request mode 0600. To roll back, restore the previous binary and
 use the original evaluator API. The previous bridge serializes approval waits again.
 
-## Unreleased 0.4 development changes
+## 0.4 development changes
 
 CLI consumers with exhaustive command switches must handle five more CommandName values.
 The original five registry entries remain first. The new entries are `init`, `doctor`,
@@ -218,7 +224,7 @@ Existing policies and audit schemas need no migration. Initialization grants no 
 On downgrade, retain your policy files and use the prior check-policy and eval-call workflows.
 The prior CLI accepts normalized calls only for offline evaluation.
 
-## Unreleased 0.3 development changes
+## 0.3 development changes
 
 Hosts using `ProxySession` or the stdio bridge must start `tools/list` without a cursor. Earlier
 builds treated any string cursor as a continuation. Send only the last returned `nextCursor`
@@ -334,9 +340,8 @@ security-hardening changes below.
   required. A Windows host without system PowerShell or usable nested Job support now fails closed
   with exit code 4 before upstream startup instead of running without crash containment. Rollback is
   to use the previous CLI with an external process supervisor, accepting the older orphan risk.
-- POSIX parent-death containment note: this is an additive prerelease API change; the package
-  version remains at the published `0.2.0-alpha.5` until a separate approved release record advances
-  it. CLI `run` now inserts a detached Node guardian between the proxy and upstream process. The
+- POSIX parent-death containment note: this is an additive prerelease API change; the original
+  package version was `0.2.0-alpha.5`. CLI `run` now inserts a detached Node guardian between the proxy and upstream process. The
   guardian receives startup data through a private bounded control frame, forwards stdio
   transparently, and reclaims the dedicated upstream process group after proxy-pipe EOF. `spawnUpstream`
   receives an additive `UpstreamSpawnContext`; existing one-argument callbacks may ignore it, while

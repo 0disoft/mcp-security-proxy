@@ -8,6 +8,15 @@ Retain immutable run IDs, commit, five tarball digests, rollback package set,
 reviewer and signed publication provenance with the release record. Never attach
 private reports, raw payloads or credentials.
 
+## Single release exception for 1.9.0
+
+The owner explicitly approved 1.9.0 as a stable release without two previously
+published betas. The only exception is the beta history requirement. Use the
+completed 0.2.0-alpha.5 receipt for the rollback baseline. Require the installed
+consumer replay and v1 to v2 migration, full candidate checks and hosted platform
+evidence. No beta history is claimed. This exception expires with the first
+publication of 1.9.0 and does not change the normal review for later versions.
+
 ## Packet
 
 Supply targetCommit (full HEAD SHA), priorVersion (published beta), and evidence

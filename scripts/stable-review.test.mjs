@@ -27,6 +27,17 @@ test("stable review binds the checklist, candidate and two published beta milest
     publishedAt: version === cycle.deprecatedIn ? "2026-01-01" : "2026-02-01"
   });
   review(packet, head, receipt);
+  const exception = {
+    ...packet,
+    cycle: { migrationNote: cycle.migrationNote },
+    priorVersion: "0.2.0-alpha.5",
+    releaseVersion: "1.9.0",
+    betaHistoryException: "owner-approved-1.9.0"
+  };
+  assert.equal(review(exception, head, receipt).length, 1);
+  assert.throws(() => review({ ...exception, releaseVersion: "1.9.1" }, head, receipt));
+  assert.throws(() => review({ ...exception, evidence: {} }, head, receipt));
+  assert.throws(() => review({ ...exception, priorVersion: "0.2.0-alpha.4" }, head, receipt));
   assert.throws(() => review(packet, "d".repeat(40), receipt));
   assert.throws(() => review({ ...packet, cycle: { ...cycle, deprecatedIn: cycle.migratedIn } }, head, receipt));
   assert.throws(() => review(packet, head, (v) => ({ ...receipt(v), status: "pending" })));

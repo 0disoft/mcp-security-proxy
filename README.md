@@ -1,6 +1,6 @@
 # MCP Security Proxy
 
-Status: Draft
+Version: 1.9.0
 Scope: general
 Repository Type: cli-tool
 Addons: library
@@ -22,7 +22,7 @@ before a tool call leaves the host.
 Node.js 24 or newer is required. Install the published CLI and the pinned filesystem MCP server:
 
 ```sh
-npm install --global @0disoft/mcp-security-proxy-cli@0.2.0-alpha.5 @modelcontextprotocol/server-filesystem@2026.7.4
+npm install --global @0disoft/mcp-security-proxy-cli@1.9.0 @modelcontextprotocol/server-filesystem@2026.7.4
 ```
 
 Then follow the [npm CLI Quick Start](packages/cli/README.md#quick-start) to create a deny-by-default
@@ -30,7 +30,7 @@ policy, validate it, and generate or apply a host registration. The example expo
 `read_text_file` under one explicit lexical path. It does not turn the filesystem server into an OS
 sandbox or protect against symlink and junction escapes outside the MCP argument boundary.
 
-## Development CLI
+## CLI and migration
 
 The source build reports `1.9.0`. New policies use explicit discovery and per-argument
 permissions. Try the [copy example](docs/cli/README.md#replay-a-10-case) and read the
