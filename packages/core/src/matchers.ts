@@ -93,10 +93,7 @@ export function networkRuleMatches(
 
     return rules.some((rule) => {
       const domainMatches = (rule.domains ?? []).some((domain) => hostMatchesDomain(normalized.host, domain));
-      const ipMatches =
-        normalized.ip !== undefined &&
-        (rule.ips ?? []).some((ip) => normalizeIpAddress(ip.toLowerCase()) === normalized.ip);
-      return domainMatches || ipMatches;
+      return domainMatches || (normalized.ip !== undefined && matchesIp(rule.ips, normalized.ip));
     });
   };
 
@@ -260,6 +257,26 @@ function hostMatchesDomain(host: string, domain: string): boolean {
 function normalizeHost(value: string): string {
   const host = value.toLowerCase();
   return host.startsWith("[") && host.endsWith("]") ? host.slice(1, -1) : host;
+}
+
+// Like path roots, an IP index belongs only to its frozen policy snapshot.
+const ipsByPolicy = new WeakMap<readonly string[], ReadonlySet<string>>();
+
+function matchesIp(values: readonly string[] | undefined, target: string): boolean {
+  if (!values) return false;
+  const cached = ipsByPolicy.get(values);
+  if (cached) return cached.has(target);
+  if (!Object.isFrozen(values)) {
+    return values.some((ip) => normalizeIpAddress(ip.toLowerCase()) === target);
+  }
+
+  const addresses = new Set<string>();
+  for (const ip of values) {
+    const address = normalizeIpAddress(ip.toLowerCase());
+    if (address !== undefined) addresses.add(address);
+  }
+  ipsByPolicy.set(values, addresses);
+  return addresses.has(target);
 }
 
 function normalizeIpAddress(value: string): string | undefined {
