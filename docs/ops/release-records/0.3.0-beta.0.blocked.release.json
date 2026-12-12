@@ -1,0 +1,107 @@
+{
+  "schemaVersion": "msp.release-readiness.v1",
+  "registryTarget": "npmjs.org via npm Trusted Publisher",
+  "publicPackages": [
+    {
+      "name": "@0disoft/mcp-security-proxy-contracts",
+      "workspacePath": "packages/contracts",
+      "artifactName": "mcp-security-proxy-contracts-npm-package"
+    },
+    {
+      "name": "@0disoft/mcp-security-proxy-core",
+      "workspacePath": "packages/core",
+      "artifactName": "mcp-security-proxy-core-npm-package"
+    },
+    {
+      "name": "@0disoft/mcp-security-proxy-mcp-adapter",
+      "workspacePath": "packages/mcp-adapter",
+      "artifactName": "mcp-security-proxy-mcp-adapter-npm-package"
+    },
+    {
+      "name": "@0disoft/mcp-security-proxy-runtime",
+      "workspacePath": "packages/proxy-runtime",
+      "artifactName": "mcp-security-proxy-runtime-npm-package"
+    },
+    {
+      "name": "@0disoft/mcp-security-proxy-cli",
+      "workspacePath": "packages/cli",
+      "artifactName": "mcp-security-proxy-cli-npm-package"
+    }
+  ],
+  "artifacts": [
+    {
+      "name": "mcp-security-proxy-contracts-npm-package",
+      "source": "packages/contracts/package.json"
+    },
+    {
+      "name": "mcp-security-proxy-core-npm-package",
+      "source": "packages/core/package.json"
+    },
+    {
+      "name": "mcp-security-proxy-mcp-adapter-npm-package",
+      "source": "packages/mcp-adapter/package.json"
+    },
+    {
+      "name": "mcp-security-proxy-runtime-npm-package",
+      "source": "packages/proxy-runtime/package.json"
+    },
+    {
+      "name": "mcp-security-proxy-cli-npm-package",
+      "source": "packages/cli/package.json"
+    }
+  ],
+  "releaseScope": {
+    "mcpSdkDependency": {
+      "status": "excluded",
+      "evidence": "docs/adr/0008-runtime-mcp-sdk-boundary.md"
+    },
+    "httpTransport": {
+      "status": "excluded",
+      "evidence": "docs/architecture/07-http-transport-plan.md"
+    },
+    "hostApprovalUx": {
+      "status": "excluded",
+      "evidence": "docs/architecture/08-host-approval-ux-plan.md"
+    },
+    "externalMcpFixture": {
+      "status": "included",
+      "evidence": "docs/ops/external-mcp-compatibility-evidence.md"
+    },
+    "agentPlugin": {
+      "status": "excluded",
+      "evidence": "docs/ops/agent-plugin-compatibility-evidence.md"
+    }
+  },
+  "status": "blocked",
+  "releaseVersion": "0.3.0-beta.0",
+  "targetCommit": "8b6b46d70d189ab98cc8deca249dd348cf49a912",
+  "publishCredentialsOwner": "0disoft, proposed only. No publication approval.",
+  "validation": {
+    "docs": "PASS on 8b6b46d70d189ab98cc8deca249dd348cf49a912 via local pnpm check, exit 0. See 0.3.0-beta.0.review.md.",
+    "schema-contract": "PASS on 8b6b46d70d189ab98cc8deca249dd348cf49a912 via local pnpm check, exit 0. See 0.3.0-beta.0.review.md.",
+    "migration-check": "PASS on 8b6b46d70d189ab98cc8deca249dd348cf49a912 via local pnpm check, exit 0. See 0.3.0-beta.0.review.md.",
+    "package-surface": "PASS on 8b6b46d70d189ab98cc8deca249dd348cf49a912 via local pnpm check, exit 0. See 0.3.0-beta.0.review.md.",
+    "secret-scan": "PASS on 8b6b46d70d189ab98cc8deca249dd348cf49a912 via local pnpm check, exit 0. See 0.3.0-beta.0.review.md.",
+    "artifact-safety": "PASS on 8b6b46d70d189ab98cc8deca249dd348cf49a912 via local pnpm check, exit 0. See 0.3.0-beta.0.review.md.",
+    "repository-hygiene": "PASS on 8b6b46d70d189ab98cc8deca249dd348cf49a912 via local pnpm check, exit 0. See 0.3.0-beta.0.review.md.",
+    "validation-registry": "PASS on 8b6b46d70d189ab98cc8deca249dd348cf49a912 via local pnpm check, exit 0. See 0.3.0-beta.0.review.md.",
+    "ci-contract": "PASS on 8b6b46d70d189ab98cc8deca249dd348cf49a912 via local pnpm check, exit 0. See 0.3.0-beta.0.review.md.",
+    "compatibility": "PASS on 8b6b46d70d189ab98cc8deca249dd348cf49a912 via local pnpm check, exit 0. See 0.3.0-beta.0.review.md.",
+    "license-report": "PASS on 8b6b46d70d189ab98cc8deca249dd348cf49a912 via local pnpm check, exit 0. See 0.3.0-beta.0.review.md.",
+    "release-readiness": "PASS on 8b6b46d70d189ab98cc8deca249dd348cf49a912 via local pnpm check, exit 0. See 0.3.0-beta.0.review.md.",
+    "performance-smoke": "PASS on 8b6b46d70d189ab98cc8deca249dd348cf49a912 via local pnpm check, exit 0. See 0.3.0-beta.0.review.md.",
+    "contract": "PASS on 8b6b46d70d189ab98cc8deca249dd348cf49a912 via local pnpm check, exit 0. See 0.3.0-beta.0.review.md.",
+    "test": "PASS on 8b6b46d70d189ab98cc8deca249dd348cf49a912 via local pnpm check, exit 0. See 0.3.0-beta.0.review.md.",
+    "smoke": "PASS on 8b6b46d70d189ab98cc8deca249dd348cf49a912 via local pnpm check, exit 0. See 0.3.0-beta.0.review.md.",
+    "check": "PASS on 8b6b46d70d189ab98cc8deca249dd348cf49a912 via local pnpm check, exit 0. See 0.3.0-beta.0.review.md."
+  },
+  "rollback": {
+    "lastKnownGoodVersion": "0.2.0-alpha.5",
+    "procedure": "docs/ops/rollback.md"
+  },
+  "blockers": [
+    "Not ready. Candidate manifests remain at 0.2.0-alpha.5. No beta package set was released.",
+    "No matching registry installation and SLSA provenance for this SHA.",
+    "Maintainer critical/high review and exact target approval are outstanding. See 0.3.0-beta.0.review.md."
+  ]
+}
