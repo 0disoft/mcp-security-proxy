@@ -82,3 +82,20 @@ unbounded payload retention, or expensive work in core policy paths before publi
 - The change claims performance compatibility without fixtures or measurement.
 - `pnpm run performance-smoke` fails for changed hot-path behavior.
 - The change weakens validation or hides skipped checks.
+
+## Hosted baseline
+
+[Run 48999037331](https://github.com/0disoft/mcp-security-proxy/actions/runs/48999037331),
+PR #18 head c0f7a56, Node 24.11.1. Values below are p50 ms / p95 ms / ops per second.
+These are independent observations, not a universal hardware guarantee.
+
+| Scenario | Ubuntu | Windows |
+| --- | ---: | ---: |
+| startup | 0.02561 / 0.04840 / 26975 | 0.04080 / 0.09230 / 18608 |
+| redact | 0.00128 / 0.00227 / 502989 | 0.00220 / 0.00560 / 309167 |
+| reload | 0.02109 / 0.04583 / 35007 | 0.04790 / 0.11330 / 16784 |
+| discovery | 0.02591 / 0.05735 / 29288 | 0.08250 / 0.18680 / 9209 |
+| append | 0.00571 / 0.01028 / 134501 | 0.17670 / 0.23570 / 5300 |
+| deniedCall | 0.03872 / 0.06477 / 23445 | 0.08140 / 0.14760 / 10470 |
+| Peak RSS (KiB) | 73544 | 59392 |
+| Heap growth (bytes) | 294152 | 302248 |
