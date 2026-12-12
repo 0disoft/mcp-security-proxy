@@ -1,28 +1,9 @@
-# Agent Workspace
+# MCP Security Proxy contributor routing
 
-Status: Draft
-Owner: UNASSIGNED
+0disoft maintains the local stdio protocol boundary. Start with [AGENTS.md](../AGENTS.md)
+and the [context map](context-map.md). Use [CHECKLIST.md](../CHECKLIST.md) to select
+the relevant checklist and [VALIDATION.md](../VALIDATION.md) for validation commands.
 
-## Purpose
-
-This document captures the durable design contract for Agent Workspace.
-It is intentionally a scaffold and should be filled with project-specific decisions as they become known.
-
-## Source of Truth
-
-- Product decision: UNDECIDED
-- Technical owner: UNASSIGNED
-- Related ADR: UNDECIDED
-
-## Required Decisions
-
-- Boundary: UNDECIDED
-- Data ownership: UNDECIDED
-- Failure and recovery behavior: UNDECIDED
-- Validation needed before merge: VALIDATION.md
-
-## Review Blockers
-
-- The change invents a product domain without a source.
-- The change weakens validation or skips required evidence.
-- The change relies on generated, cache, or build output as source truth.
+Use the [product specification](../docs/product/02-spec.md) for scope,
+[release policy](../docs/ops/release.md) for publication ownership and
+[SECURITY.md](../SECURITY.md) for private vulnerability reports. Use synthetic data only.
