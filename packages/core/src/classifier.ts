@@ -47,22 +47,23 @@ export function classifyToolDescriptor(input: ToolDescriptorInput): {
 }
 
 function inferCapabilities(input: ToolDescriptorInput): readonly ClassifierEvidence[] {
-  const haystack = `${input.name} ${input.description ?? ""}`.toLowerCase();
+  const text = { name: input.name.toLowerCase(), description: input.description?.toLowerCase() ?? "" };
   const evidence: ClassifierEvidence[] = [];
-  const secretSource = secretKeywordSource(input);
 
-  if (haystack.includes("file") || haystack.includes("path")) {
-    evidence.push({ capability: "file-read", source: "name", reason: "tool text mentions file or path" });
+  function infer(capability: Capability, keywords: readonly string[], reason: string) {
+    // Preserve the existing source when both fields match.
+    const order = capability === "file-read" ? (["name", "description"] as const) : (["description", "name"] as const);
+    const source = order.find((field) => keywords.some((keyword) => text[field].includes(keyword)));
+    if (source) {
+      evidence.push({ capability, source, reason });
+    }
   }
-  if (haystack.includes("write")) {
-    evidence.push({ capability: "file-write", source: "description", reason: "tool text mentions write" });
-  }
-  if (haystack.includes("shell") || haystack.includes("command")) {
-    evidence.push({ capability: "shell", source: "description", reason: "tool text mentions shell or command" });
-  }
-  if (haystack.includes("http") || haystack.includes("url") || haystack.includes("network")) {
-    evidence.push({ capability: "network", source: "description", reason: "tool text mentions network access" });
-  }
+
+  infer("file-read", ["file", "path"], "tool text mentions file or path");
+  infer("file-write", ["write"], "tool text mentions write");
+  infer("shell", ["shell", "command"], "tool text mentions shell or command");
+  infer("network", ["http", "url", "network"], "tool text mentions network access");
+  const secretSource = secretKeywordSource(input);
   if (secretSource) {
     evidence.push({ capability: "secret", source: secretSource, reason: "tool text mentions secret-like material" });
   }
