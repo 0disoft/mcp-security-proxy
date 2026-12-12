@@ -672,6 +672,25 @@ describe("stdio proxy bridge", () => {
     expect(harness.upstream.killed).toBe(true);
   });
 
+  it("excludes CRLF from the UTF-8 frame limit even across chunks", async () => {
+    const harness = createHarness();
+    const result = runHarness(harness, { maxFrameBytes: Buffer.byteLength(utf8Ping(1)) });
+
+    harness.clientInput.write(utf8Ping(1) + "\r\n" + utf8Ping(2) + "\r");
+    await nextTick();
+    harness.clientInput.write("\n" + utf8Ping(3) + " \r\n" + utf8Ping(4) + "\n");
+    await nextTick();
+    harness.clientInput.end();
+    harness.upstream.stdout.end();
+    harness.upstream.stderr.end();
+
+    expect((await result).exitCode).toBe(0);
+    expect(readLines(harness.upstreamInputCapture)).toEqual([utf8Ping(1), utf8Ping(2), utf8Ping(4)]);
+    expect(readLines(harness.clientOutputCapture).map((line) => JSON.parse(line))).toMatchObject([
+      { error: { data: { decision: { evidence: [{ code: "jsonrpc.frame_too_large" }] } } } }
+    ]);
+  });
+
   it("rejects oversized client frames before a newline delimiter is received", async () => {
     const harness = createHarness();
     const resultPromise = runHarness(harness, { maxFrameBytes: 16 });
@@ -1125,6 +1144,10 @@ function readApprovalPolicy(): PolicyDocument {
         : profile
     )
   };
+}
+
+function utf8Ping(id: number): string {
+  return JSON.stringify({ jsonrpc: "2.0", id: "한" + id, method: "ping" });
 }
 
 function nextTick(): Promise<void> {

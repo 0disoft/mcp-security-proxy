@@ -483,7 +483,8 @@ async function consumeFrames(
     }
 
     const nextBytes = bytes + Buffer.byteLength(fragment, "utf8");
-    if (nextBytes > maxFrameBytes) {
+    const trailingCR = fragment.length ? fragment.endsWith("\r") : buffer.endsWith("\r");
+    if (nextBytes > maxFrameBytes && !(nextBytes === maxFrameBytes + 1 && trailingCR)) {
       await onLine("x".repeat(maxFrameBytes + 1));
       buffer = "";
       bytes = 0;
