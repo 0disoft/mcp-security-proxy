@@ -2,7 +2,7 @@
   "schemaVersion": "msp.release-readiness.v1",
   "status": "approved",
   "releaseVersion": "1.9.0",
-  "targetCommit": "e22ed273f242f53e4184dfd8b598c313e087ebcd",
+  "targetCommit": "f570a5bec05ff916e35a3073b24ca37d394eca95",
   "registryTarget": "npmjs.org via npm Trusted Publisher",
   "publishCredentialsOwner": "npm Trusted Publisher configured by 0disoft for GitHub Actions release.yml environment npm",
   "publicPackages": [
@@ -77,23 +77,23 @@
     }
   },
   "validation": {
-    "docs": "Target e22ed273f242f53e4184dfd8b598c313e087ebcd: pnpm run docs exit 0 via pnpm check",
-    "schema-contract": "Target e22ed273f242f53e4184dfd8b598c313e087ebcd: pnpm run schema-contract exit 0 via pnpm check",
-    "migration-check": "Target e22ed273f242f53e4184dfd8b598c313e087ebcd: pnpm run migration-check exit 0 via pnpm check",
-    "package-surface": "Target e22ed273f242f53e4184dfd8b598c313e087ebcd: pnpm run package-surface exit 0 via pnpm check",
-    "secret-scan": "Target e22ed273f242f53e4184dfd8b598c313e087ebcd: pnpm run secret-scan exit 0 via pnpm check",
-    "artifact-safety": "Target e22ed273f242f53e4184dfd8b598c313e087ebcd: pnpm run artifact-safety exit 0 via pnpm check",
-    "repository-hygiene": "Target e22ed273f242f53e4184dfd8b598c313e087ebcd: pnpm run repository-hygiene exit 0 via pnpm check",
-    "validation-registry": "Target e22ed273f242f53e4184dfd8b598c313e087ebcd: pnpm run validation-registry exit 0 via pnpm check",
-    "ci-contract": "Target e22ed273f242f53e4184dfd8b598c313e087ebcd: pnpm run ci-contract exit 0 via pnpm check",
-    "compatibility": "Target e22ed273f242f53e4184dfd8b598c313e087ebcd: pnpm run compatibility exit 0 via pnpm check",
-    "license-report": "Target e22ed273f242f53e4184dfd8b598c313e087ebcd: pnpm run license-report exit 0 via pnpm check",
-    "release-readiness": "Target e22ed273f242f53e4184dfd8b598c313e087ebcd: pnpm run release-readiness exit 0 via pnpm check",
-    "performance-smoke": "Target e22ed273f242f53e4184dfd8b598c313e087ebcd: pnpm run performance-smoke exit 0 via pnpm check",
-    "contract": "Target e22ed273f242f53e4184dfd8b598c313e087ebcd: pnpm run contract exit 0 via pnpm check",
-    "test": "Target e22ed273f242f53e4184dfd8b598c313e087ebcd: pnpm run test exit 0 via pnpm check",
-    "smoke": "Target e22ed273f242f53e4184dfd8b598c313e087ebcd: pnpm run smoke exit 0 via pnpm check",
-    "check": "Target e22ed273f242f53e4184dfd8b598c313e087ebcd: pnpm check exit 0 via pnpm check"
+    "docs": "Target f570a5bec05ff916e35a3073b24ca37d394eca95: pnpm run docs exit 0 via pnpm check",
+    "schema-contract": "Target f570a5bec05ff916e35a3073b24ca37d394eca95: pnpm run schema-contract exit 0 via pnpm check",
+    "migration-check": "Target f570a5bec05ff916e35a3073b24ca37d394eca95: pnpm run migration-check exit 0 via pnpm check",
+    "package-surface": "Target f570a5bec05ff916e35a3073b24ca37d394eca95: pnpm run package-surface exit 0 via pnpm check",
+    "secret-scan": "Target f570a5bec05ff916e35a3073b24ca37d394eca95: pnpm run secret-scan exit 0 via pnpm check",
+    "artifact-safety": "Target f570a5bec05ff916e35a3073b24ca37d394eca95: pnpm run artifact-safety exit 0 via pnpm check",
+    "repository-hygiene": "Target f570a5bec05ff916e35a3073b24ca37d394eca95: pnpm run repository-hygiene exit 0 via pnpm check",
+    "validation-registry": "Target f570a5bec05ff916e35a3073b24ca37d394eca95: pnpm run validation-registry exit 0 via pnpm check",
+    "ci-contract": "Target f570a5bec05ff916e35a3073b24ca37d394eca95: pnpm run ci-contract exit 0 via pnpm check",
+    "compatibility": "Target f570a5bec05ff916e35a3073b24ca37d394eca95: pnpm run compatibility exit 0 via pnpm check",
+    "license-report": "Target f570a5bec05ff916e35a3073b24ca37d394eca95: pnpm run license-report exit 0 via pnpm check",
+    "release-readiness": "Target f570a5bec05ff916e35a3073b24ca37d394eca95: pnpm run release-readiness exit 0 via pnpm check",
+    "performance-smoke": "Target f570a5bec05ff916e35a3073b24ca37d394eca95: pnpm run performance-smoke exit 0 via pnpm check",
+    "contract": "Target f570a5bec05ff916e35a3073b24ca37d394eca95: pnpm run contract exit 0 via pnpm check",
+    "test": "Target f570a5bec05ff916e35a3073b24ca37d394eca95: pnpm run test exit 0 via pnpm check",
+    "smoke": "Target f570a5bec05ff916e35a3073b24ca37d394eca95: pnpm run smoke exit 0 via pnpm check",
+    "check": "Target f570a5bec05ff916e35a3073b24ca37d394eca95: pnpm check exit 0 via pnpm check"
   },
   "rollback": {
     "lastKnownGoodVersion": "0.2.0-alpha.5",
@@ -103,6 +103,7 @@
   "stableReview": {
     "betaHistoryException": "owner-approved-1.9.0",
     "policy": "docs/ops/stable-review.md",
-    "migration": "docs/library/migration-guide.md"
+    "migration": "docs/library/migration-guide.md",
+    "ci": "https://github.com/0disoft/mcp-security-proxy/actions/runs/49001366987"
   }
 }
