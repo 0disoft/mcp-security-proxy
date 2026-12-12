@@ -17,7 +17,7 @@ export function networkRuleMatches(
     }
 
     return rules.some((rule) => {
-      const domainMatches = (rule.domains ?? []).some((domain) => hostMatchesDomain(normalized.host, domain));
+      const domainMatches = matchesDomain(rule.domains, normalized.host);
       return domainMatches || (normalized.ip !== undefined && matchesIp(rule.ips, normalized.ip));
     });
   };
@@ -46,6 +46,26 @@ export function normalizeNetworkValue(
   } catch {
     return { ok: false };
   }
+}
+
+const domainsByPolicy = new WeakMap<readonly string[], ReadonlySet<string>>();
+
+function matchesDomain(values: readonly string[] | undefined, host: string): boolean {
+  if (!values?.length) return false;
+  // Bound suffix slicing for unusually long hosts accepted by the URL parser.
+  if (host.length > 255 || !Object.isFrozen(values)) {
+    return values.some((domain) => hostMatchesDomain(host, domain));
+  }
+  let domains = domainsByPolicy.get(values);
+  if (!domains) {
+    domains = new Set(values.map((domain) => domain.trim().toLowerCase()).filter(Boolean));
+    domainsByPolicy.set(values, domains);
+  }
+  if (domains.has(host)) return true;
+  for (let dot = host.indexOf("."); dot !== -1; dot = host.indexOf(".", dot + 1)) {
+    if (domains.has(host.slice(dot + 1))) return true;
+  }
+  return false;
 }
 
 function hostMatchesDomain(host: string, domain: string): boolean {
