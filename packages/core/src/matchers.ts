@@ -151,6 +151,10 @@ function normalizePathValue(value: string): { readonly ok: true; readonly value:
 }
 
 function isWithinRoot(value: string, root: string): boolean {
+  // Removing dot segments leaves the current directory as an empty relative root.
+  if (root === "") {
+    return !value.startsWith("/") && !/^[a-z]:/iu.test(value);
+  }
   return value === root || value.startsWith(`${root.replace(/\/$/u, "")}/`);
 }
 
