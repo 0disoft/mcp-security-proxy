@@ -36,14 +36,14 @@
     "typecheck": "pnpm build && pnpm -r typecheck"
   },
   "devDependencies": {
-    "@microsoft/api-extractor": "7.58.9",
+    "@microsoft/api-extractor": "7.61.0",
     "@types/node": "^24.10.2",
     "ajv": "8.18.0",
     "ajv-formats": "3.0.1",
     "oxlint": "1.74.0",
     "prettier": "3.9.5",
     "typescript": "^5.9.3",
-    "vitest": "^4.0.16",
+    "vitest": "^4.1.12",
     "yaml": "2.9.0"
   }
 }
