@@ -122,11 +122,20 @@ function normalizeSecretLabel(value: string): string {
   return value.trim().toLowerCase();
 }
 
+// Compiled policies own frozen arrays. Reloads use new keys and old snapshots
+// can be collected. Mutable inputs to the public matcher are always read afresh.
+const rootsByPolicy = new WeakMap<readonly string[], readonly string[]>();
+
 function normalizeRoots(values: readonly string[] | undefined): readonly string[] {
-  return (values ?? [])
+  if (!values) return [];
+  const cached = rootsByPolicy.get(values);
+  if (cached) return cached;
+  const roots = values
     .map((value) => normalizePathValue(value))
     .filter((value): value is { readonly ok: true; readonly value: string } => value.ok)
     .map((value) => value.value);
+  if (Object.isFrozen(values)) rootsByPolicy.set(values, roots);
+  return roots;
 }
 
 function normalizePathValue(value: string): { readonly ok: true; readonly value: string } | { readonly ok: false } {
@@ -157,7 +166,7 @@ function isWithinRoot(value: string, root: string): boolean {
   if (root === "") {
     return !value.startsWith("/") && !/^[a-z]:/iu.test(value);
   }
-  return value === root || value.startsWith(`${root.replace(/\/$/u, "")}/`);
+  return value === root || (value.startsWith(root) && (root === "/" || value[root.length] === "/"));
 }
 
 function executableMatches(ruleExecutable: string, factExecutable: string): boolean {
