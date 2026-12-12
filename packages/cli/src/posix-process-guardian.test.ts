@@ -166,6 +166,41 @@ describe("POSIX process guardian", () => {
     }
   );
 
+  it.skipIf(process.platform === "win32")(
+    "bounds shutdown after server stdout EOF and reports a timeout even on a clean SIGTERM exit",
+    async () => {
+      const upstream = spawnPosixGuardedUpstream(
+        {
+          executable: process.execPath,
+          argv: [
+            "-e",
+            "process.on('SIGTERM', () => process.exit(0)); require('node:fs').closeSync(1); setTimeout(() => process.exit(7), 3500)"
+          ]
+        },
+        {},
+        { shutdownGraceMs: 40 },
+        { guardianEntryPath: fileURLToPath(new URL("../dist/posix-process-guardian.js", import.meta.url)) }
+      );
+      await expect(upstream.exit).resolves.toBe(1);
+    }
+  );
+
+  it.skipIf(process.platform === "win32")(
+    "allows the server to exit normally during the stdout EOF grace period",
+    async () => {
+      const upstream = spawnPosixGuardedUpstream(
+        {
+          executable: process.execPath,
+          argv: ["-e", "require('node:fs').closeSync(1); setTimeout(() => process.exit(0), 30)"]
+        },
+        {},
+        { shutdownGraceMs: 1000 },
+        { guardianEntryPath: fileURLToPath(new URL("../dist/posix-process-guardian.js", import.meta.url)) }
+      );
+      await expect(upstream.exit).resolves.toBe(0);
+    }
+  );
+
   it("refuses to create the POSIX guardian on Windows", () => {
     const spawnGuardian = vi.fn();
 

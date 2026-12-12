@@ -123,6 +123,8 @@ export async function runPosixProcessGuardian(): Promise<number> {
   process.on("SIGTERM", shutdown.terminate);
   process.stdout.on("error", shutdown.schedule);
   process.stderr.on("error", shutdown.schedule);
+  // The proxy sees the guardian's stdout, so it cannot detect the server's EOF itself.
+  upstream.stdout.once("end", shutdown.closeOutput);
   upstream.stdout.pipe(process.stdout, { end: false });
   upstream.stderr.pipe(process.stderr, { end: false });
 
@@ -147,6 +149,8 @@ export async function runPosixProcessGuardian(): Promise<number> {
 
 function createGuardianShutdown(upstream: ChildProcess, graceMs: number) {
   let shutdownTimer: ReturnType<typeof setTimeout> | undefined;
+  let outputTimer: ReturnType<typeof setTimeout> | undefined;
+  let outputTimedOut = false;
   let forceCleanup: Promise<void> | undefined;
   let upstreamExited = false;
   let parentInputClosed = false;
@@ -187,6 +191,13 @@ function createGuardianShutdown(upstream: ChildProcess, graceMs: number) {
   return {
     terminate,
     schedule,
+    closeOutput() {
+      if (upstreamExited || forceCleanup) return;
+      outputTimer = setTimeout(() => {
+        outputTimedOut = true;
+        terminate();
+      }, graceMs);
+    },
     closeInput() {
       parentInputClosed = true;
       schedule();
@@ -199,6 +210,7 @@ function createGuardianShutdown(upstream: ChildProcess, graceMs: number) {
     },
     markExited() {
       upstreamExited = true;
+      clearTimeout(outputTimer);
       // A surviving group can keep the pipes open even after its leader exits.
       if (!upstream.pid || forceCleanup) return;
       try {
@@ -214,7 +226,7 @@ function createGuardianShutdown(upstream: ChildProcess, graceMs: number) {
         await forceCleanup;
       }
       clearTimeout(shutdownTimer);
-      return inputFailed && exitCode === 0 ? 1 : exitCode;
+      return (inputFailed || outputTimedOut) && exitCode === 0 ? 1 : exitCode;
     }
   };
 }
