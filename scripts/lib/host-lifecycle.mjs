@@ -44,7 +44,8 @@ export async function exerciseRegistration({ cwd, root, target, serverName, regi
     const child = spawn(process.execPath, [cli, ...transport.args], {
       cwd,
       stdio: ["pipe", "pipe", "inherit"],
-      timeout: 10000
+      // Windows starts the Job Object guardian before serving the first request.
+      timeout: process.platform === "win32" ? 70_000 : 10_000
     });
     const exit = once(child, "close");
     const reader = createInterface({ input: child.stdout })[Symbol.asyncIterator]();
@@ -64,7 +65,8 @@ export async function exerciseRegistration({ cwd, root, target, serverName, regi
       child.stdin.end();
       assert.equal((await exit)[0], 0);
     } finally {
-      if (child.exitCode === null) child.kill();
+      if (child.exitCode === null && child.signalCode === null) child.kill();
+      await exit;
     }
   }
   remove();

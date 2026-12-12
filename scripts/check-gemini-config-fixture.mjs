@@ -1,6 +1,7 @@
 import { exerciseRegistration } from "./lib/host-lifecycle.mjs";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -33,7 +34,7 @@ try {
   }
   console.log(`Gemini CLI config fixture passed for ${geminiPackage}@${geminiVersion}`);
 } finally {
-  rmSync(tempRoot, { recursive: true, force: true });
+  await rm(tempRoot, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
 }
 
 function installGemini(cwd) {
