@@ -176,11 +176,19 @@ export async function runPosixProcessGuardian(): Promise<number> {
   upstream.stdout.pipe(process.stdout, { end: false });
   upstream.stderr.pipe(process.stderr, { end: false });
 
+  let inputFailed = false;
+  const failInput = (): void => {
+    // Destroying parent stdin after a normal child exit also stops its iterator.
+    if (upstreamExited || inputFailed) return;
+    inputFailed = true;
+    terminateUpstreamProcessGroup();
+  };
+  upstreamInput.on("error", failInput);
   const inputForwarding = forwardClientInput(startup, upstreamInput, () => {
     parentInputClosed = true;
     scheduleShutdown();
   })
-    .catch(() => undefined)
+    .catch(failInput)
     .finally(() => {
       if (!upstreamInput.destroyed && !upstreamInput.writableEnded) {
         upstreamInput.end();
@@ -203,7 +211,7 @@ export async function runPosixProcessGuardian(): Promise<number> {
   }
   process.off("SIGTERM", handleTerminationSignal);
   process.stdin.destroy();
-  return exitCode;
+  return inputFailed && exitCode === 0 ? 1 : exitCode;
 }
 
 interface GuardianStartup {

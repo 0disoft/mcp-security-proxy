@@ -99,6 +99,39 @@ describe("POSIX process guardian", () => {
     }
   );
 
+  it.skipIf(process.platform === "win32")(
+    "reports a broken input pipe and reaps the server even if it exits cleanly on SIGTERM",
+    async () => {
+      const upstream = spawnPosixGuardedUpstream(
+        {
+          executable: process.execPath,
+          argv: [
+            "-e",
+            "process.on('SIGTERM', () => process.exit(0)); require('node:fs').closeSync(0); console.log(process.pid); setTimeout(() => process.exit(0), 4000)"
+          ]
+        },
+        {},
+        { shutdownGraceMs: 10 },
+        { guardianEntryPath: fileURLToPath(new URL("../dist/posix-process-guardian.js", import.meta.url)) }
+      );
+      let diagnostics = "";
+      upstream.stderr?.on("data", (chunk: Buffer) => {
+        diagnostics += chunk.toString();
+      });
+      const [line] = await once(upstream.stdout, "data");
+      const pid = Number(line);
+      expect(Number.isSafeInteger(pid) && pid > 1).toBe(true);
+      try {
+        upstream.stdin.write("frame\n");
+        await expect(upstream.exit).resolves.toBe(1);
+        expect(diagnostics).not.toContain("Unhandled");
+        expect(() => process.kill(pid, 0)).toThrow(expect.objectContaining({ code: "ESRCH" }));
+      } finally {
+        cleanupServer(pid);
+      }
+    }
+  );
+
   it("refuses to create the POSIX guardian on Windows", () => {
     const spawnGuardian = vi.fn();
 
