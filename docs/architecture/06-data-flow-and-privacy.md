@@ -72,3 +72,21 @@ The public repository may include synthetic fixtures and redacted audit examples
 include real user logs, real company policy files, real MCP captures, private exploit corpus data,
 or private credentials. `pnpm run artifact-safety` guards public fixtures and release artifact
 references against those boundary violations.
+
+## Tool baselines and result inspection
+
+Review original captures locally. Captures can contain private metadata. Baselines retain
+server ID, tool names and digests, which may reveal inventory and allow guessing predictable
+metadata. Protect them as policy inputs. The runtime stores a fingerprint for each visible
+pinned tool and never logs the descriptor or structured argument values for these checks.
+The pending request retains its result policy through reload. No raw result is copied into
+audit evidence. Text matching is heuristic and per item. It cannot guarantee detection of
+split, encoded or novel sensitive content or prompt injection.
+
+## Structured result privacy
+
+JSON projection uses configured field paths. Allowed strings are not scanned by
+the text detectors. Prefer narrow leaf pointers. Audit redaction counts use
+`json_masked` and `json_removed` without recording field names, pointers or values.
+A verification file contains the synthetic payload itself. Use invented sample
+data and keep production responses out of fixtures and reports.

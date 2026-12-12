@@ -1,0 +1,785 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://0disoft.github.io/mcp-security-proxy/schemas/policy.v2.schema.json",
+  "title": "MCP Security Proxy Policy v2",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "defaultAction",
+    "methodPolicy",
+    "profiles"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "msp.policy.v2"
+    },
+    "defaultAction": {
+      "const": "deny"
+    },
+    "methodPolicy": {
+      "type": "object",
+      "required": [
+        "allowedMethods",
+        "denyUnsupported"
+      ],
+      "properties": {
+        "allowedMethods": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "initialize",
+              "notifications/initialized",
+              "ping",
+              "tools/list",
+              "tools/call"
+            ]
+          }
+        },
+        "denyUnsupported": {
+          "const": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "profiles": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/profile"
+      }
+    },
+    "redaction": {
+      "type": "object",
+      "required": [
+        "detectors"
+      ],
+      "properties": {
+        "detectors": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/redactionDetector"
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "profile": {
+      "type": "object",
+      "required": [
+        "id",
+        "defaultAction",
+        "rules",
+        "audit",
+        "serverId",
+        "discovery",
+        "bindings"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "defaultAction": {
+          "const": "deny"
+        },
+        "rules": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/rule"
+          }
+        },
+        "toolTrust": {
+          "$ref": "#/$defs/toolTrust"
+        },
+        "toolPolicies": {
+          "type": "array",
+          "maxItems": 4096,
+          "items": {
+            "$ref": "#/$defs/toolPolicy"
+          }
+        },
+        "audit": {
+          "$ref": "#/$defs/auditPolicy"
+        },
+        "serverId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "discovery": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "bindings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/binding"
+          },
+          "maxItems": 4096
+        }
+      },
+      "additionalProperties": false
+    },
+    "toolTrust": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "baseline"
+      ],
+      "properties": {
+        "mode": {
+          "enum": [
+            "report",
+            "deny",
+            "review"
+          ]
+        },
+        "baseline": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "serverId",
+            "tools"
+          ],
+          "properties": {
+            "serverId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "tools": {
+              "type": "array",
+              "maxItems": 4096,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "name",
+                  "sha256"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "sha256": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "toolPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name"
+      ],
+      "anyOf": [
+        {
+          "required": [
+            "capabilities"
+          ]
+        },
+        {
+          "required": [
+            "arguments"
+          ]
+        },
+        {
+          "required": [
+            "result"
+          ]
+        }
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "capabilities": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "enum": [
+              "file-read",
+              "file-write",
+              "shell",
+              "network",
+              "secret",
+              "database",
+              "browser",
+              "workflow"
+            ]
+          }
+        },
+        "arguments": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 64,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "path",
+              "type"
+            ],
+            "properties": {
+              "path": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 32,
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "type": {
+                "enum": [
+                  "string",
+                  "boolean",
+                  "number",
+                  "integer"
+                ]
+              },
+              "required": {
+                "type": "boolean"
+              },
+              "allowed": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 256,
+                "items": {
+                  "type": [
+                    "string",
+                    "number",
+                    "boolean"
+                  ]
+                }
+              },
+              "min": {
+                "type": "number"
+              },
+              "max": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "result": {
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "format",
+                "maxBytes",
+                "sensitive"
+              ],
+              "properties": {
+                "format": {
+                  "const": "text"
+                },
+                "maxBytes": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 16777216
+                },
+                "sensitive": {
+                  "enum": [
+                    "deny",
+                    "redact"
+                  ]
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "format",
+                "maxBytes",
+                "maxDepth",
+                "maxItems",
+                "allow"
+              ],
+              "properties": {
+                "format": {
+                  "const": "json"
+                },
+                "maxBytes": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 16777216
+                },
+                "maxDepth": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 256
+                },
+                "maxItems": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 65536
+                },
+                "allow": {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "minItems": 1,
+                  "maxItems": 256,
+                  "items": {
+                    "type": "string",
+                    "maxLength": 1024,
+                    "minLength": 0,
+                    "pattern": "^(?:/(?:[^~/]|~[01])*)*$"
+                  }
+                },
+                "exclude": {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "minItems": 0,
+                  "maxItems": 256,
+                  "items": {
+                    "type": "string",
+                    "maxLength": 1024,
+                    "minLength": 1,
+                    "pattern": "^(?:/(?:[^~/]|~[01])*)*$"
+                  }
+                },
+                "mask": {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "minItems": 0,
+                  "maxItems": 256,
+                  "items": {
+                    "type": "string",
+                    "maxLength": 1024,
+                    "minLength": 1,
+                    "pattern": "^(?:/(?:[^~/]|~[01])*)*$"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "rule": {
+      "type": "object",
+      "required": [
+        "id",
+        "action"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "action": {
+          "enum": [
+            "allow",
+            "deny",
+            "approval_required"
+          ]
+        },
+        "tools": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "capabilities": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "enum": [
+              "file-read",
+              "file-write",
+              "shell",
+              "network",
+              "secret",
+              "database",
+              "browser",
+              "workflow",
+              "unknown"
+            ]
+          }
+        },
+        "methods": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "enum": [
+              "tools/call"
+            ]
+          }
+        },
+        "paths": {
+          "$ref": "#/$defs/pathRule"
+        },
+        "commands": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/commandRule"
+          }
+        },
+        "networks": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/networkRule"
+          }
+        },
+        "secrets": {
+          "$ref": "#/$defs/secretRule"
+        },
+        "bindingId": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "anyOf": [
+        {
+          "required": [
+            "tools"
+          ]
+        },
+        {
+          "required": [
+            "capabilities"
+          ]
+        },
+        {
+          "required": [
+            "methods"
+          ]
+        },
+        {
+          "required": [
+            "paths"
+          ]
+        },
+        {
+          "required": [
+            "commands"
+          ]
+        },
+        {
+          "required": [
+            "networks"
+          ]
+        },
+        {
+          "required": [
+            "secrets"
+          ]
+        }
+      ],
+      "additionalProperties": false
+    },
+    "pathRule": {
+      "type": "object",
+      "properties": {
+        "allowedRoots": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "deniedRoots": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "anyOf": [
+        {
+          "required": [
+            "allowedRoots"
+          ]
+        },
+        {
+          "required": [
+            "deniedRoots"
+          ]
+        }
+      ],
+      "additionalProperties": false
+    },
+    "commandRule": {
+      "type": "object",
+      "required": [
+        "executable"
+      ],
+      "properties": {
+        "executable": {
+          "type": "string",
+          "minLength": 1
+        },
+        "argv": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "networkRule": {
+      "type": "object",
+      "properties": {
+        "domains": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "ips": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "anyOf": [
+        {
+          "required": [
+            "domains"
+          ]
+        },
+        {
+          "required": [
+            "ips"
+          ]
+        }
+      ],
+      "additionalProperties": false
+    },
+    "secretRule": {
+      "type": "object",
+      "required": [
+        "labels"
+      ],
+      "properties": {
+        "labels": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "auditPolicy": {
+      "type": "object",
+      "required": [
+        "destination",
+        "onFailure",
+        "includeRawArguments",
+        "includeFullPaths"
+      ],
+      "properties": {
+        "destination": {
+          "enum": [
+            "file",
+            "stdout"
+          ]
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "onFailure": {
+          "enum": [
+            "fail_closed",
+            "warn_and_continue"
+          ]
+        },
+        "includeRawArguments": {
+          "const": false
+        },
+        "includeFullPaths": {
+          "const": false
+        }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "destination": {
+                "const": "file"
+              }
+            },
+            "required": [
+              "destination"
+            ]
+          },
+          "then": {
+            "required": [
+              "path"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "destination": {
+                "const": "stdout"
+              }
+            },
+            "required": [
+              "destination"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "path"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "redactionDetector": {
+      "type": "object",
+      "required": [
+        "id",
+        "kind",
+        "replacement"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "enum": [
+            "secret_like",
+            "environment_value",
+            "path",
+            "prompt"
+          ]
+        },
+        "replacement": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "binding": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_.:-]{1,96}$"
+        },
+        "tool": {
+          "type": "string",
+          "minLength": 1
+        },
+        "pointer": {
+          "type": "string",
+          "pattern": "^(?:/(?:[^~/]|~[01])*)*$"
+        },
+        "kind": {
+          "type": "string",
+          "minLength": 1
+        },
+        "capability": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "id",
+        "tool",
+        "pointer",
+        "kind",
+        "capability"
+      ],
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "properties": {
+            "kind": {
+              "const": "path"
+            },
+            "capability": {
+              "enum": [
+                "file-read",
+                "file-write"
+              ]
+            }
+          }
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "command"
+            },
+            "capability": {
+              "enum": [
+                "shell"
+              ]
+            }
+          }
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "network"
+            },
+            "capability": {
+              "enum": [
+                "network"
+              ]
+            }
+          }
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "secret"
+            },
+            "capability": {
+              "enum": [
+                "secret"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,12 +1,14 @@
+import { isToolPolicies, isToolTrust } from "./tool-validation.js";
+export { isToolBaseline } from "./tool-validation.js";
 import {
   AUDIT_DESTINATIONS,
   AUDIT_FAILURE_ACTIONS,
-  CAPABILITIES,
   MVP_ALLOWED_METHODS,
   POLICY_ACTIONS,
   POLICY_SCHEMA_VERSION,
+  POLICY_V2,
+  type RoleBinding,
   REDACTION_DETECTOR_KINDS,
-  type Capability,
   type AuditPolicy,
   type CommandRule,
   type MethodPolicy,
@@ -19,21 +21,21 @@ import {
   type SecretRule,
   type ServerProfile
 } from "./policy.js";
-import { DECISION_SCHEMA_VERSION, type ArgumentFact, type NormalizedToolCall } from "./decision.js";
+import { DECISION_SCHEMA_VERSION } from "./decision.js";
 import { AUDIT_EVENT_SCHEMA_VERSION } from "./audit.js";
 import { OPS_EVENT_SCHEMA_VERSION } from "./ops.js";
 
-export type ValidationResult<T> =
-  | {
-      readonly ok: true;
-      readonly value: T;
-      readonly errors: readonly [];
-    }
-  | {
-      readonly ok: false;
-      readonly errors: readonly string[];
-    };
-
+import {
+  invalid,
+  isNonEmptyString,
+  isRecord,
+  parseCapabilityArray,
+  parseStringArray,
+  valid,
+  type ValidationResult
+} from "./validation-common.js";
+export type { ValidationResult } from "./validation-common.js";
+export { validateNormalizedToolCall, validateToolListCapture } from "./call-validation.js";
 export function parsePolicyDocumentJson(text: string): ValidationResult<PolicyDocument> {
   let parsed: unknown;
   try {
@@ -44,7 +46,6 @@ export function parsePolicyDocumentJson(text: string): ValidationResult<PolicyDo
   return validatePolicyDocument(parsed);
 }
 
-const capabilities = new Set<string>(CAPABILITIES);
 const policyActions = new Set<string>(POLICY_ACTIONS);
 const allowedMcpMethods = new Set<string>(MVP_ALLOWED_METHODS);
 const auditDestinations = new Set<string>(AUDIT_DESTINATIONS);
@@ -63,7 +64,8 @@ export function validatePolicyDocument(value: unknown): ValidationResult<PolicyD
     ["schemaVersion", "defaultAction", "methodPolicy", "profiles", "redaction"],
     errors
   );
-  if (value["schemaVersion"] !== POLICY_SCHEMA_VERSION) {
+  const v2 = value.schemaVersion === POLICY_V2;
+  if (!v2 && value["schemaVersion"] !== POLICY_SCHEMA_VERSION) {
     errors.push(`schemaVersion must be ${POLICY_SCHEMA_VERSION}`);
   }
   if (value["defaultAction"] !== "deny") {
@@ -72,14 +74,14 @@ export function validatePolicyDocument(value: unknown): ValidationResult<PolicyD
 
   const methodPolicy = parseMethodPolicy(value["methodPolicy"], errors);
 
-  const profiles = parseProfiles(value["profiles"], errors);
+  const profiles = parseProfiles(value["profiles"], errors, v2);
   const redaction = parseRedaction(value["redaction"], "redaction", errors);
 
   if (errors.length > 0 || !methodPolicy || !profiles) {
     return invalid(...errors);
   }
   const document: PolicyDocument = {
-    schemaVersion: POLICY_SCHEMA_VERSION,
+    schemaVersion: v2 ? POLICY_V2 : POLICY_SCHEMA_VERSION,
     defaultAction: "deny",
     methodPolicy,
     profiles,
@@ -88,72 +90,11 @@ export function validatePolicyDocument(value: unknown): ValidationResult<PolicyD
   return valid(document);
 }
 
-export function validateNormalizedToolCall(value: unknown): ValidationResult<NormalizedToolCall> {
-  const errors: string[] = [];
-  if (!isRecord(value)) {
-    return invalid("tool call must be an object");
-  }
-
-  if (value["method"] !== "tools/call") {
-    errors.push("tool call method must be tools/call");
-  }
-  if (!isNonEmptyString(value["toolName"])) {
-    errors.push("toolName must be a non-empty string");
-  }
-
-  const valueCapabilities = parseCapabilityArray(value["capabilities"], "capabilities", errors, true);
-
-  const argumentFacts = parseArgumentFacts(value["argumentFacts"], errors);
-
-  if (errors.length > 0 || !isNonEmptyString(value["toolName"]) || !valueCapabilities || !argumentFacts) {
-    return invalid(...errors);
-  }
-  return valid({
-    method: "tools/call",
-    toolName: value["toolName"],
-    capabilities: valueCapabilities,
-    argumentFacts
-  });
-}
-
-export function validateToolListCapture(value: unknown): ValidationResult<{
-  readonly tools: readonly { readonly name: string; readonly description?: string }[];
-}> {
-  const errors: string[] = [];
-  if (!isRecord(value)) {
-    return invalid("tool list capture must be an object");
-  }
-
-  const tools = value["tools"];
-  if (!Array.isArray(tools)) {
-    errors.push("tools must be an array");
-  } else {
-    for (const [index, tool] of tools.entries()) {
-      if (!isRecord(tool)) {
-        errors.push(`tools[${index}] must be an object`);
-        continue;
-      }
-      if (!isNonEmptyString(tool["name"])) {
-        errors.push(`tools[${index}].name must be a non-empty string`);
-      }
-      if (tool["description"] !== undefined && typeof tool["description"] !== "string") {
-        errors.push(`tools[${index}].description must be a string when present`);
-      }
-    }
-  }
-
-  if (errors.length > 0 || !Array.isArray(tools)) {
-    return invalid(...errors);
-  }
-  return valid({
-    tools: tools.map((tool) => ({
-      name: isRecord(tool) && isNonEmptyString(tool["name"]) ? tool["name"] : "",
-      ...(isRecord(tool) && typeof tool["description"] === "string" ? { description: tool["description"] } : {})
-    }))
-  });
-}
-
-export function knownSchemaVersions(): readonly string[] {
+export function knownSchemaVersions(
+  version: PolicyDocument["schemaVersion"] = POLICY_SCHEMA_VERSION
+): readonly string[] {
+  if (version === POLICY_V2)
+    return [POLICY_V2, "msp.decision.v2", "msp.audit-event.v2", OPS_EVENT_SCHEMA_VERSION, "msp.fleet.v2"];
   return [POLICY_SCHEMA_VERSION, DECISION_SCHEMA_VERSION, AUDIT_EVENT_SCHEMA_VERSION, OPS_EVENT_SCHEMA_VERSION];
 }
 
@@ -195,7 +136,7 @@ function parseMethodPolicy(value: unknown, errors: string[]): MethodPolicy | und
     : undefined;
 }
 
-function parseProfiles(value: unknown, errors: string[]): readonly ServerProfile[] | undefined {
+function parseProfiles(value: unknown, errors: string[], v2: boolean): readonly ServerProfile[] | undefined {
   if (!Array.isArray(value) || value.length === 0) {
     errors.push("profiles must be a non-empty array");
     return undefined;
@@ -204,7 +145,7 @@ function parseProfiles(value: unknown, errors: string[]): readonly ServerProfile
   const profiles: ServerProfile[] = [];
   const seenProfileIds = new Set<string>();
   for (const [profileIndex, profile] of value.entries()) {
-    const parsed = parseProfile(profile, profileIndex, seenProfileIds, errors);
+    const parsed = parseProfile(profile, profileIndex, seenProfileIds, errors, v2);
     if (parsed) {
       profiles.push(parsed);
     }
@@ -216,7 +157,8 @@ function parseProfile(
   value: unknown,
   profileIndex: number,
   seenProfileIds: Set<string>,
-  errors: string[]
+  errors: string[],
+  v2: boolean
 ): ServerProfile | undefined {
   const path = `profiles[${profileIndex}]`;
   if (!isRecord(value)) {
@@ -224,7 +166,20 @@ function parseProfile(
     return undefined;
   }
 
-  validateKnownProperties(value, path, ["id", "defaultAction", "rules", "audit"], errors);
+  validateKnownProperties(
+    value,
+    path,
+    [
+      "id",
+      "defaultAction",
+      "rules",
+      "audit",
+      "toolTrust",
+      "toolPolicies",
+      ...(v2 ? ["serverId", "discovery", "bindings"] : [])
+    ],
+    errors
+  );
   const id = value["id"];
   if (!isNonEmptyString(id)) {
     errors.push(`${path}.id must be a non-empty string`);
@@ -236,20 +191,44 @@ function parseProfile(
   if (value["defaultAction"] !== "deny") {
     errors.push(`${path}.defaultAction must be deny`);
   }
-  const rules = parseRules(value["rules"], `${path}.rules`, errors);
+  const roles = v2 ? parseRoles(value, path, errors) : undefined;
+  const rules = parseRules(value["rules"], `${path}.rules`, errors, v2);
+  for (const rule of rules ?? [])
+    if (
+      rule.bindingId !== undefined &&
+      !roles?.bindings.some(
+        (b) =>
+          b.id === rule.bindingId &&
+          (!rule.tools || rule.tools.includes(b.tool)) &&
+          (!rule.capabilities || rule.capabilities.includes(b.capability))
+      )
+    )
+      errors.push(path + ".rules contains an incompatible bindingId");
   const audit = parseAudit(value["audit"], `${path}.audit`, errors);
 
+  const { toolTrust, toolPolicies } = value;
+  if (toolTrust !== undefined && !isToolTrust(toolTrust, roles?.serverId ?? id)) {
+    errors.push(path + ".toolTrust is invalid or belongs to another server");
+    return undefined;
+  }
+  if (toolPolicies !== undefined && !isToolPolicies(toolPolicies, v2)) {
+    errors.push(path + ".toolPolicies is invalid");
+    return undefined;
+  }
   return isNonEmptyString(id) && rules && audit
     ? {
         id,
         defaultAction: "deny",
         rules,
+        ...roles,
+        ...(toolTrust ? { toolTrust } : {}),
+        ...(toolPolicies ? { toolPolicies } : {}),
         audit
       }
     : undefined;
 }
 
-function parseRules(value: unknown, path: string, errors: string[]): readonly PolicyRule[] | undefined {
+function parseRules(value: unknown, path: string, errors: string[], v2: boolean): readonly PolicyRule[] | undefined {
   if (!Array.isArray(value)) {
     errors.push(`${path} must be an array`);
     return undefined;
@@ -258,7 +237,7 @@ function parseRules(value: unknown, path: string, errors: string[]): readonly Po
   const rules: PolicyRule[] = [];
   const seenRuleIds = new Set<string>();
   for (const [index, rule] of value.entries()) {
-    const parsed = parsePolicyRule(rule, `${path}[${index}]`, seenRuleIds, errors);
+    const parsed = parsePolicyRule(rule, `${path}[${index}]`, seenRuleIds, errors, v2);
     if (parsed) {
       rules.push(parsed);
     }
@@ -270,7 +249,8 @@ function parsePolicyRule(
   value: unknown,
   path: string,
   seenRuleIds: Set<string>,
-  errors: string[]
+  errors: string[],
+  v2: boolean
 ): PolicyRule | undefined {
   if (!isRecord(value)) {
     errors.push(`${path} must be an object`);
@@ -279,7 +259,18 @@ function parsePolicyRule(
   validateKnownProperties(
     value,
     path,
-    ["id", "action", "tools", "capabilities", "methods", "paths", "commands", "networks", "secrets"],
+    [
+      "id",
+      "action",
+      "tools",
+      "capabilities",
+      "methods",
+      "paths",
+      "commands",
+      "networks",
+      "secrets",
+      ...(v2 ? ["bindingId"] : [])
+    ],
     errors
   );
 
@@ -292,6 +283,8 @@ function parsePolicyRule(
     seenRuleIds.add(id);
   }
 
+  const { bindingId } = value;
+  if (bindingId !== undefined && !isNonEmptyString(bindingId)) errors.push(path + ".bindingId is invalid");
   const action = value["action"];
   if (!isPolicyAction(action)) {
     errors.push(`${path}.action must be allow, deny, or approval_required`);
@@ -310,6 +303,7 @@ function parsePolicyRule(
     ? {
         id,
         action,
+        ...(isNonEmptyString(bindingId) ? { bindingId } : {}),
         ...(tools ? { tools } : {}),
         ...(ruleCapabilities ? { capabilities: ruleCapabilities } : {}),
         ...(methods ? { methods } : {}),
@@ -545,94 +539,6 @@ function parseRedactionDetector(
     : undefined;
 }
 
-function parseCapabilityArray(
-  value: unknown,
-  path: string,
-  errors: string[],
-  required: boolean
-): readonly Capability[] | undefined {
-  if (value === undefined && !required) {
-    return undefined;
-  }
-  if (!Array.isArray(value)) {
-    errors.push(required ? `${path} must be a non-empty array` : `${path} must be an array`);
-    return undefined;
-  }
-  if (value.length === 0) {
-    errors.push(
-      path === "capabilities" ? "capabilities must be a non-empty array" : `${path} must be a non-empty array`
-    );
-  }
-
-  const parsed: Capability[] = [];
-  for (const item of value) {
-    if (!isCapability(item)) {
-      errors.push(
-        path === "capabilities"
-          ? `unsupported capability: ${String(item)}`
-          : `${path} contains unsupported capability: ${String(item)}`
-      );
-      continue;
-    }
-    parsed.push(item);
-  }
-  return parsed;
-}
-
-function parseArgumentFacts(value: unknown, errors: string[]): readonly ArgumentFact[] | undefined {
-  if (!Array.isArray(value)) {
-    errors.push("argumentFacts must be an array");
-    return undefined;
-  }
-
-  const facts: ArgumentFact[] = [];
-  for (const [index, fact] of value.entries()) {
-    const parsed = parseArgumentFact(fact, `argumentFacts[${index}]`, errors);
-    if (parsed) {
-      facts.push(parsed);
-    }
-  }
-  return facts;
-}
-
-function parseArgumentFact(value: unknown, path: string, errors: string[]): ArgumentFact | undefined {
-  if (!isRecord(value)) {
-    errors.push(`${path} must be an object`);
-    return undefined;
-  }
-
-  const kind = value["kind"];
-  if (!["path", "command", "network", "secret"].includes(String(kind))) {
-    errors.push(`${path}.kind is unsupported`);
-    return undefined;
-  }
-
-  if (kind === "path" || kind === "network") {
-    if (!isNonEmptyString(value["value"])) {
-      errors.push(`${path}.value must be a non-empty string`);
-      return undefined;
-    }
-    return { kind, value: value["value"] };
-  }
-
-  if (kind === "command") {
-    if (!isNonEmptyString(value["executable"])) {
-      errors.push(`${path}.executable must be a non-empty string`);
-    }
-    const argv = parseStringArray(value["argv"], `${path}.argv`, errors, true);
-    return isNonEmptyString(value["executable"]) && argv ? { kind, executable: value["executable"], argv } : undefined;
-  }
-
-  if (kind === "secret") {
-    if (!isNonEmptyString(value["label"])) {
-      errors.push(`${path}.label must be a non-empty string`);
-      return undefined;
-    }
-    return { kind, label: value["label"] };
-  }
-  return undefined;
-}
-
 function validateRuleHasSelector(rule: Readonly<Record<string, unknown>>, path: string, errors: string[]): void {
   if (
     rule["tools"] === undefined &&
@@ -755,22 +661,6 @@ function isCanonicalIp(value: string): boolean {
   }
 }
 
-function parseStringArray(
-  value: unknown,
-  path: string,
-  errors: string[],
-  required: boolean
-): readonly string[] | undefined {
-  if (value === undefined && !required) {
-    return undefined;
-  }
-  if (!Array.isArray(value) || !value.every((item) => typeof item === "string")) {
-    errors.push(`${path} must be an array of strings`);
-    return undefined;
-  }
-  return value;
-}
-
 function parseNonEmptyStringArray(
   value: unknown,
   path: string,
@@ -801,20 +691,8 @@ function validateKnownProperties(
   }
 }
 
-function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function isNonEmptyString(value: unknown): value is string {
-  return typeof value === "string" && value.length > 0;
-}
-
 function isPolicyAction(value: unknown): value is PolicyRule["action"] {
   return typeof value === "string" && policyActions.has(value);
-}
-
-function isCapability(value: unknown): value is Capability {
-  return typeof value === "string" && capabilities.has(value);
 }
 
 function isAuditDestination(value: unknown): value is AuditPolicy["destination"] {
@@ -829,10 +707,51 @@ function isRedactionDetectorKind(value: unknown): value is RedactionDetector["ki
   return typeof value === "string" && redactionDetectorKinds.has(value);
 }
 
-function valid<T>(value: T): ValidationResult<T> {
-  return { ok: true, value, errors: [] };
-}
-
-function invalid<T = never>(...errors: readonly string[]): ValidationResult<T> {
-  return { ok: false, errors };
+function parseRoles(value: Record<string, unknown>, path: string, errors: string[]) {
+  const { serverId, discovery, bindings } = value;
+  if (
+    !isNonEmptyString(serverId) ||
+    !Array.isArray(discovery) ||
+    !discovery.every(isNonEmptyString) ||
+    new Set(discovery).size !== discovery.length ||
+    !Array.isArray(bindings) ||
+    bindings.length > 4096
+  ) {
+    errors.push(path + " requires serverId, unique discovery names and bindings");
+    return;
+  }
+  const result: RoleBinding[] = [];
+  const ids = new Set<string>(),
+    locations = new Set<string>();
+  for (const item of bindings) {
+    if (!isRecord(item)) {
+      errors.push(path + ".bindings requires objects");
+      continue;
+    }
+    validateKnownProperties(item, path + ".bindings", ["id", "tool", "kind", "pointer", "capability"], errors);
+    const { id, tool, kind, pointer, capability } = item;
+    const location = JSON.stringify([tool, pointer, kind === "secret" ? "secret" : "value"]);
+    if (
+      typeof id !== "string" ||
+      !/^[a-zA-Z0-9_.:-]{1,96}$/u.test(id) ||
+      ids.has(id) ||
+      locations.has(location) ||
+      !isNonEmptyString(tool) ||
+      typeof pointer !== "string" ||
+      !/^(?:\/(?:[^~/]|~[01])*)*$/u.test(pointer) ||
+      !(
+        (kind === "path" && (capability === "file-read" || capability === "file-write")) ||
+        (kind === "network" && capability === "network") ||
+        (kind === "command" && capability === "shell") ||
+        (kind === "secret" && capability === "secret")
+      )
+    ) {
+      errors.push(path + ".bindings contains an invalid or duplicate role");
+      continue;
+    }
+    ids.add(id);
+    locations.add(location);
+    result.push({ id, tool, pointer, kind, capability });
+  }
+  return { serverId, discovery, bindings: result };
 }

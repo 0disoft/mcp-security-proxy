@@ -50,7 +50,7 @@ Current implemented responsibilities:
 - rebuild forwarded JSON-RPC request envelopes with only `jsonrpc`, `method`, optional `id`, and
   optional `params`
 - track `tools/list` request IDs so discovery responses can be filtered
-- reject concurrent `tools/list` requests while a discovery response is still pending
+- reject concurrent `tools/list` requests while a discovery response for the same policy revision is pending
 - require upstream responses to match a pending client request id before forwarding
 - bound pending client and server-origin request state with a maximum in-flight count and TTL
 - rebuild forwarded JSON-RPC response envelopes with only `jsonrpc`, `id`, and exactly one of
@@ -95,15 +95,18 @@ transports remain future runtime responsibilities.
 
 ## Tool Discovery Flow
 
-1. Upstream server returns tool descriptors.
-2. Proxy accepts only one pending `tools/list` request at a time, so discovery state is updated in
-   request/response order instead of by whichever upstream response arrives last.
-3. Proxy classifies tool capabilities from explicit policy, tool name, and description.
+1. An accepted cursorless request clears the previous list. A continuation consumes the last
+   issued cursor exactly once. An invalid request leaves the valid cursor untouched.
+2. The proxy tracks one pending list per policy revision. Old requests retain their IDs until
+   response or expiry. A matched stale response becomes a redacted JSON-RPC error and cannot
+   modify a newer list. The upstream returns tool descriptors for the current revision.
+3. The proxy checks the cumulative limits in the product specification, rejects cursor cycles
+   and names repeated across pages, then classifies tools by name and description.
 4. Proxy applies discovery filtering rules.
 5. Proxy rebuilds each visible descriptor with only `name`, optional `title`, optional `description`,
    object-valued `inputSchema`, object-valued `outputSchema`, and object-valued `annotations`,
    while removing nested `default`, `example`, `examples`, `$comment`, and `_meta` metadata.
-6. Proxy hides every descriptor for duplicate visible tool names.
+6. Proxy hides every descriptor for duplicate visible tool names within a page.
 7. Proxy rebuilds the `tools/list` success result with only `tools` and optional string
    `nextCursor`.
 8. Malformed discovery success results are normalized to an empty `tools` array.
@@ -142,7 +145,7 @@ transports remain future runtime responsibilities.
 - Pending request state expiration or capacity exhaustion: stale responses are treated as
   unmatched, and new over-capacity requests are denied before forwarding.
 - Concurrent tool discovery: a second `tools/list` request is denied while the previous discovery
-  response is still pending.
+  response for the same policy revision is still pending.
 - Oversized or overly deep JSON-RPC message: message is denied or dropped before forwarding.
 - Upstream error response with data, non-standard fields, or sensitive message: error is sanitized
   before forwarding.
@@ -165,3 +168,98 @@ transports remain future runtime responsibilities.
   after the configured grace window, escalates the dedicated upstream process group from `SIGTERM` to
   `SIGKILL`. Descendants that deliberately create a new session leave that group and still require
   an external supervisor.
+
+## Indexed sessions and approval scheduling
+
+Each validated snapshot owns its profile and action indexes. Tool, capability and general
+candidate buckets retain source order. The first matching rule within the highest-priority
+action wins. Policy commit swaps the whole compiled snapshot and clears discovery.
+Fixed pending-request TTLs use a monotonic clock, so expiry stops at the first live entry.
+
+The stdio bridge releases its queue only during the host approval wait. A reserved client
+ID cannot match an upstream response until a grant commits. The continuation restores
+the frame correlation, checks the revision and discovered descriptor identity, and runs
+the final decision, audit and write in the serialized queue. See docs/library/approval-hooks.md
+for limits and cancellation.
+
+## Tool checks
+
+Discovery hashes raw descriptors when a baseline is configured, then merges profile mappings
+with inferred capabilities. Argument constraints run before the ordinary capability rules.
+A changed tool in review mode can only add an approval requirement. Both synchronous and
+approved calls bind result inspection to the pending request ID. After matching a response
+the proxy applies that request's result policy before it writes to the client.
+See [the policy model](04-policy-model.md) for formats and limits.
+
+## Independent multi-server execution
+
+The stdio adapter creates FrameSource and FrameSink ports and delegates to runTransportProxy.
+Each runner validates the profile before connecting, uses a new session engine and correlator,
+and owns one upstream lifecycle. A client EOF drains the upstream within the configured
+grace period. A fatal error or explicit stop requests termination. The supervisor exposes
+each result separately. No policy, pending request map or discovery cursor crosses a
+connection. See [ADR 0016](../adr/0016-local-fleet-and-message-transport.md).
+
+## Session decision boundaries
+
+The session engine owns pending calls, queue transitions and outbound effects.
+`call-preparation.ts` prepares calls, `approval-decision.ts` resolves approval outcomes
+and `result-frame.ts` handles response decisions. Shared envelope encoding keeps
+their frame representation consistent.
+
+## Offline discovery replay in 1.4
+
+The contracts parser checks the complete cursor chain and cumulative limits.
+On a cache miss the replay engine issues a fresh list request followed by requests
+with the recorded continuation cursors. Each pair passes through the normal session
+frame checks and discovery state. Only a completed chain can populate the cache.
+
+Each compiled replay keeps one snapshot keyed by the SHA-256 digest of the serialized
+capture. Profile, policy revision, server and frame budgets are fixed for that replay.
+Changes to the capture invalidate the entry. On a hit, a fresh session receives only
+the requested tool's frozen metadata and the generation count. Candidate and baseline
+replays have separate caches. No request, approval or invocation ID is restored.
+
+Every offline call owns its audit correlator. A finally block disables its
+async context even if discovery fails. This keeps completed replays from
+accumulating active context stores across a long synchronous JSONL run.
+
+## Result handling in 1.6
+
+Result inspection retains the compact serialized value and its UTF-8 size. An
+unchanged result reuses its initial serialization. Changed results are serialized
+once after filtering. The frame encoder accounts for the escaped ID and envelope
+before forwarding. A matched request supplies its original result policy even
+when the current policy has changed.
+
+Offline replay can register an approval preview as pending exclusively for an
+explicit synthetic approval. It never sends the request to an upstream. A fresh
+session consumes the synthetic response through the normal pending request and
+result inspection paths. Only outcome and mask count leave the replay boundary.
+
+## Completion and write ordering in 1.7
+
+With completion enabled, the pending request retains its original v2 invocation decision
+across reload. Result inspection appends the outcome after any result policy event. An
+immediate invocation denial records its outcome locally. Expiry and disconnect can leave
+no observed outcome. No completion is synthesized for calls without a v2 invocation.
+
+A fail-closed writer can append multiple records from one frame in order. The runtime
+awaits the whole write before forwarding. Failure stops the run with exit 5 without
+retrying a potentially partial append. Rotation in the CLI and warn-and-continue handling
+retain individual writes. Latency observations use the existing send promise and lifecycle
+events copy the counters at emission.
+
+## Verified replacement in 1.8
+
+An optional session-wide suite is captured before startup and takes precedence over a
+per-update suite. The runtime copies the candidate before waiting on the session queue.
+Inside that queue it compares the candidate with the last successful snapshot using the
+same profile and frame limits. Both replay revisions must match the policy fingerprints.
+Verification runs before preparation can cancel approvals. Commit consumes the verified
+snapshot without reopening a file. A successful commit advances the comparison baseline.
+The outcome callback receives a copy of the decision after the state transition.
+
+Fleet sessions use independent reload subscriptions. The supervisor snapshots the submitted
+plan and selected suites before waiting for startup. It awaits each decision in caller order,
+updates its per-server baseline on success and ends the batch on rejection or shutdown.

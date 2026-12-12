@@ -108,5 +108,18 @@ policy that requires host `ask_user` for interactive calls and `deny` for headle
 keeps that defense-in-depth host policy
 separate from the runtime `ApprovalHook`; it does not make proxy `approval_required` calls
 executable. Live prompt rendering, accessibility, keyboard behavior, persistence, and authenticated
-session evidence remain release blockers. The CLI `run` command intentionally does not bundle approval UX
-and rejects `--approval-hook` for live runs.
+session evidence remain release blockers. The CLI offers an opt-in terminal helper under ADR 0015
+and rejects `--approval-hook` for live runs. The terminal helper is separate from in-band
+host interfaces and has no persistent approvals.
+
+## Available adapters in 1.7
+
+The CLI terminal adapter requires a Unix controlling terminal at `/dev/tty` and non-TTY
+protocol stdin and stdout. It declines on Windows. An embedding host on either platform
+can render `createApprovalDisplay(request)` as plain text in its own UI. The model includes
+the v2 server and 12-character revision prefix, role reasons and fact counts. A null
+`definitionChanged` means no comparison was available.
+
+Bind the dialog to the original request and its full IDs. Dismiss on signal abort, deny on
+timeout or cancellation and use `resolveRequirements(request, approved)` with the original
+request. Display labels and revision prefixes cannot authorize a call.

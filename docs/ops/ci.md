@@ -55,6 +55,8 @@ GitHub Actions runs `.github/workflows/ci.yml` on `main` pushes and pull request
 - installs the locked dependency graph
 - runs `pnpm run check`
 - runs `git diff --check`
+- exercises the pinned Codex and Gemini CLI registration lifecycle on macOS and Windows
+  in a separate matrix job. Ubuntu runs both through `external-compatibility` in `check`.
 - runs `pnpm run process-tree-smoke` on Ubuntu and Windows in a focused matrix job
 
 The external compatibility aggregate also installs exact `@openai/codex@0.144.4` into a temporary
@@ -161,3 +163,26 @@ separately so generated network observations cannot silently rewrite repository 
   group and still require a stronger external supervisor. Registry smoke detects a bad publication
   only after immutable package versions exist, so recovery still uses the documented deprecation
   path.
+
+## Host lifecycle evidence
+
+Local evidence for the 1.9.0 source build uses Linux x64 with Node 24.24.0.
+The scripts install exact host packages into temporary directories, register a proxy,
+read its arguments, remove and register again, then launch the built CLI twice with the
+stored arguments. A local fixture allows a read, then requires approval after a policy
+file replacement and restart. The proxy refuses the second call without an approval hook.
+Both scripts verify final removal.
+
+Ubuntu and macOS also run `python3 scripts/smoke-terminal-approval.py` after building.
+The Linux pseudo-terminal run confirmed a one-time approval and four refusals for a stale
+answer, cancellation, empty input and timeout. Windows has no terminal adapter.
+
+| Host | Linux x64 | macOS | Windows |
+| --- | --- | --- | --- |
+| Codex CLI 0.144.4 | Passed with isolated CODEX_HOME | CI pending | CI pending |
+| Gemini CLI and core 0.50.0 | Passed with isolated project and extension policy checks | CI pending | CI pending |
+
+The harness starts the proxy directly. Authenticated host sessions, model-driven calls
+and rendered consent dialogs remain outside this evidence. The separate Fleet benchmark
+exercises an approving embedded hook. A green configuration check alone does not establish
+support for another host version.

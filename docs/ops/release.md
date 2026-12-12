@@ -157,3 +157,20 @@ their transformed manifests and file allowlists, and removes them without publis
   record, Trusted Publisher ownership, local validation, or hosted release preflight is missing.
 - Remaining operational risk: registry smoke runs after immutable versions exist. A detected bad
   publication must be deprecated and replaced with a new version rather than overwritten.
+
+## Candidate installation
+
+`packages/contracts/src/index.ts` owns `MSP_VERSION`. Update that value, the CLI regression
+expectations and the user-facing source version in the README and CLI contract together.
+Refresh the tracked API report when the exported literal changes.
+
+`pnpm run package-surface` checks the approved workspace manifests and inspects their
+pnpm archives. In a temporary directory the consumer harness stages the public files,
+assigns the candidate version to all five packages and their internal dependencies,
+and checks the resulting npm tarballs. It installs these archives offline with the pinned
+external graph, compares installed version output and executes a v1 to v2 policy migration.
+It removes temporary files on completion. A failure blocks release preparation.
+
+This rehearsal grants no publication approval. Keep the approved manifests and receipts
+intact until the release procedure authorizes a version change. Re-run the checks on
+the exact release commit and use registry smoke after publication.

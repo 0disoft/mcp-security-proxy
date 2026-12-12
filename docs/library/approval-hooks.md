@@ -100,10 +100,20 @@ the abort scenario must remain pending before the harness aborts it.
 
 ## Non-Goals
 
-- No bundled approval UI.
+- No bundled approval UI in the runtime library. The CLI terminal helper is an opt-in hook.
 - No persistent or remembered approval store.
 - No host selection, browser extension API, editor API, or notification system.
 - No raw MCP payload handoff to the hook.
+
+## Stdio scheduling
+
+The bridge reserves the client request ID before starting a prompt. Up to 16 approvals
+can wait concurrently, subject to the pending request count and a combined 16 MiB limit
+on input frame bytes. The limit excludes the memory cost of parsed objects and host UI.
+Hosts should honor abort signals promptly and keep input open while waiting for decisions.
+Other requests and responses can finish first. Closing input cancels outstanding prompts.
+The bridge rechecks the policy revision and tool identity before recording the final
+decision and forwarding. A fresh discovery can invalidate an outstanding approval.
 
 ## Review Blockers
 
@@ -113,4 +123,4 @@ the abort scenario must remain pending before the harness aborts it.
 - Approval hooks ignore `signal` and leave timed-out prompts, listeners, or background work alive.
 - Concurrent host prompts can reuse a result across different opaque `approvalId` values.
 - Approval-required calls can be forwarded after timeout, rejection, hook error, or missing hook.
-- Documentation describes a bundled approval UI or persistent approval store as implemented.
+- Documentation describes a runtime-library UI or persistent approval store as implemented.

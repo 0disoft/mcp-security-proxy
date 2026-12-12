@@ -8,6 +8,8 @@ export const POLICY_RELOAD_REJECTION_CODES = [
   "profile_missing",
   "audit_changed",
   "watch_failed",
+  "verification_failed",
+  "access_expanded",
   "runtime_validation_failed"
 ] as const;
 
@@ -17,7 +19,10 @@ export type OpsLifecycleEvent = (typeof OPS_LIFECYCLE_EVENTS)[number];
 export type OpsPolicyEvent = (typeof OPS_POLICY_EVENTS)[number];
 export type PolicyReloadRejectionCode = (typeof POLICY_RELOAD_REJECTION_CODES)[number];
 
+export const LATENCY_BOUNDS_MS = Object.freeze([1, 5, 10, 50, 100, 500, 1000, 5000] as const);
+export type LatencyHistograms = Readonly<Record<"evaluation" | "approval" | "audit" | "transport", readonly number[]>>;
 export interface StdioProxyMetrics {
+  readonly latency?: LatencyHistograms;
   readonly clientFrames: number;
   readonly upstreamFrames: number;
   readonly clientFramesForwarded: number;
@@ -31,12 +36,18 @@ export interface StdioProxyMetrics {
   readonly policyReloadsRejected: number;
 }
 
+export interface PolicyChange {
+  readonly previousRevision: string;
+  readonly candidateRevision: string;
+  readonly verification: "passed" | "verification_failed" | "access_expanded";
+}
 export type StdioProxyOpsEvent =
   | {
       readonly schemaVersion: OpsEventSchemaVersion;
       readonly timestamp: string;
       readonly kind: "lifecycle";
       readonly event: "proxy.start";
+      readonly change?: PolicyChange;
       readonly profileId: string;
       readonly maxFrameBytes: number;
       readonly maxJsonDepth?: number;
@@ -57,6 +68,7 @@ export type StdioProxyOpsEvent =
       readonly timestamp: string;
       readonly kind: "policy";
       readonly event: "policy.reload_applied";
+      readonly change?: PolicyChange;
       readonly profileId: string;
       readonly revision: number;
       readonly metrics: StdioProxyMetrics;
@@ -66,6 +78,7 @@ export type StdioProxyOpsEvent =
       readonly timestamp: string;
       readonly kind: "policy";
       readonly event: "policy.reload_rejected";
+      readonly change?: PolicyChange;
       readonly profileId: string;
       readonly reasonCode: PolicyReloadRejectionCode;
       readonly metrics: StdioProxyMetrics;

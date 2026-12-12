@@ -4,6 +4,7 @@
 
 ```ts
 
+import type { ApprovalHook } from '@0disoft/mcp-security-proxy-runtime';
 import { PolicyDocument } from '@0disoft/mcp-security-proxy-contracts';
 import { PolicyReloadSource } from '@0disoft/mcp-security-proxy-runtime';
 import type { PolicyReloadUpdate } from '@0disoft/mcp-security-proxy-runtime';
@@ -16,7 +17,19 @@ import type { Writable } from 'node:stream';
 // @public (undocumented)
 export interface CliIo {
     // (undocumented)
+    readonly canAppendFile?: (path: string) => boolean;
+    // (undocumented)
+    readonly createTextFile?: (path: string, text: string) => void;
+    // (undocumented)
+    readonly listAuditArchives?: (path: string, count: number) => readonly string[];
+    // (undocumented)
+    readonly readInputChunks?: (path: string) => Iterable<Uint8Array>;
+    // (undocumented)
+    readonly readLogChunks?: (path: string) => Iterable<Uint8Array>;
+    // (undocumented)
     readonly readTextFile: (path: string) => string;
+    // (undocumented)
+    readonly sameFile?: (a: string, b: string) => boolean;
     // (undocumented)
     readonly stderr: (line: string) => void;
     // (undocumented)
@@ -36,9 +49,13 @@ export interface CliRunIo extends CliIo {
     // (undocumented)
     readonly clientInput: Readable;
     // (undocumented)
+    readonly configureLogRotation?: (bytes: number, keep: number) => void;
+    // (undocumented)
     readonly createOpsFeatureFlagController?: (options: OpsFeatureFlagControllerOptions) => Promise<OpsFeatureFlagController>;
     // (undocumented)
     readonly createPolicyReloadSource?: (options: PolicyFileReloadOptions) => PolicyReloadSource;
+    // (undocumented)
+    readonly createTerminalApproval?: (timeoutMs: number) => ApprovalHook;
     // (undocumented)
     readonly mcpOutput: Writable;
     // (undocumented)
@@ -56,7 +73,7 @@ export interface CommandContract {
 }
 
 // @public (undocumented)
-export type CommandName = "run" | "config-snippet" | "check-policy" | "inspect-tools" | "eval-call";
+export type CommandName = "run" | "config-snippet" | "check-policy" | "inspect-tools" | "eval-call" | "init" | "doctor" | "simulate" | "lint-policy" | "diff-policy" | "tools" | "audit" | "fleet" | "migrate";
 
 // @public (undocumented)
 export function createCommandRegistry(): readonly CommandContract[];

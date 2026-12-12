@@ -8,9 +8,14 @@ import type { ArgumentFact } from '@0disoft/mcp-security-proxy-contracts';
 import { AuditCorrelation } from '@0disoft/mcp-security-proxy-contracts';
 import { AuditEvent } from '@0disoft/mcp-security-proxy-contracts';
 import { AuditEventKind } from '@0disoft/mcp-security-proxy-contracts';
-import type { Capability } from '@0disoft/mcp-security-proxy-contracts';
+import { Capability } from '@0disoft/mcp-security-proxy-contracts';
 import type { CommandRule } from '@0disoft/mcp-security-proxy-contracts';
+import type { DecisionAction } from '@0disoft/mcp-security-proxy-contracts';
 import type { DecisionEvidence } from '@0disoft/mcp-security-proxy-contracts';
+import type { DecisionReasonCode } from '@0disoft/mcp-security-proxy-contracts';
+import type { InvocationDecision } from '@0disoft/mcp-security-proxy-contracts';
+import type { InvocationIdentity } from '@0disoft/mcp-security-proxy-contracts';
+import type { LocatedArgumentFact } from '@0disoft/mcp-security-proxy-contracts';
 import type { NetworkRule } from '@0disoft/mcp-security-proxy-contracts';
 import { NormalizedMcpMethod } from '@0disoft/mcp-security-proxy-contracts';
 import { NormalizedToolCall } from '@0disoft/mcp-security-proxy-contracts';
@@ -18,10 +23,14 @@ import type { NormalizedToolDescriptor } from '@0disoft/mcp-security-proxy-contr
 import type { PathRule } from '@0disoft/mcp-security-proxy-contracts';
 import { PolicyDecision } from '@0disoft/mcp-security-proxy-contracts';
 import { PolicyDocument } from '@0disoft/mcp-security-proxy-contracts';
-import type { PolicyRule } from '@0disoft/mcp-security-proxy-contracts';
+import { PolicyRule } from '@0disoft/mcp-security-proxy-contracts';
 import type { RedactionPolicy } from '@0disoft/mcp-security-proxy-contracts';
 import { RedactionSummary } from '@0disoft/mcp-security-proxy-contracts';
+import { RoleBinding } from '@0disoft/mcp-security-proxy-contracts';
+import { RoleEvaluation } from '@0disoft/mcp-security-proxy-contracts';
 import type { SecretRule } from '@0disoft/mcp-security-proxy-contracts';
+import type { ToolPolicy } from '@0disoft/mcp-security-proxy-contracts';
+import type { ToolTrust } from '@0disoft/mcp-security-proxy-contracts';
 
 // @public (undocumented)
 export interface ClassifierEvidence {
@@ -41,6 +50,30 @@ export function classifyToolDescriptor(input: ToolDescriptorInput): {
 
 // @public (undocumented)
 export function commandRuleMatches(rules: readonly CommandRule[], facts: readonly ArgumentFact[], mode: "allow" | "deny"): boolean;
+
+// @public (undocumented)
+export function compareInvocationOutcomes(previous: ReplayOutcome, next: ReplayOutcome): InvocationImpact;
+
+// @public (undocumented)
+export interface CompiledPolicy {
+    // (undocumented)
+    readonly covers: (profileId: string, toolName: string, capabilities: readonly Capability[]) => boolean;
+    // (undocumented)
+    readonly evaluate: (input: Omit<EvaluateToolCallOptions, "policy">) => PolicyDecision;
+    // (undocumented)
+    readonly evaluateDiscovery: (profileId: string, name: string, capabilities: readonly Capability[], descriptorHash?: string) => DiscoveryDecision;
+    // (undocumented)
+    readonly evaluateInvocation: (context: InvocationContext) => InvocationResult;
+    // (undocumented)
+    readonly policy: PolicyDocument;
+    // (undocumented)
+    readonly revision: string;
+    // (undocumented)
+    readonly toolSettings: (profileId: string, name: string) => ToolSettings | undefined;
+}
+
+// @public (undocumented)
+export function compilePolicy(document: PolicyDocument): CompiledPolicy;
 
 // @public (undocumented)
 export function createAuditEvent(options: CreateAuditEventOptions): AuditEvent;
@@ -64,6 +97,14 @@ export interface CreateAuditEventOptions {
 }
 
 // @public (undocumented)
+export interface DiscoveryDecision {
+    // (undocumented)
+    readonly reason: "published" | "hidden" | "definition_changed" | "legacy_coverage";
+    // (undocumented)
+    readonly visible: boolean;
+}
+
+// @public (undocumented)
 export function evaluateMcpMethod(method: string, policy: PolicyDocument): PolicyDecision;
 
 // @public (undocumented)
@@ -76,19 +117,84 @@ export interface EvaluateToolCallOptions {
     // (undocumented)
     readonly call: NormalizedToolCall;
     // (undocumented)
+    readonly descriptorHash?: string;
+    // (undocumented)
     readonly policy: PolicyDocument;
     // (undocumented)
     readonly profileId: string;
+    // (undocumented)
+    readonly toolArguments?: unknown;
 }
 
 // @public (undocumented)
+export function explainInvocation(compiled: CompiledPolicy, result: InvocationResult): InvocationExplanation;
+
+// @public (undocumented)
+export function extractLocatedArgumentFacts(value: unknown, bindings?: readonly RoleBinding[]): readonly LocatedArgumentFact[];
+
+// @public (undocumented)
 export function findBlockingArgumentIssue(facts: readonly ArgumentFact[]): MatcherIssue | undefined;
+
+// @public (undocumented)
+export function fingerprintPolicy(document: PolicyDocument): string;
+
+// @public (undocumented)
+export function fingerprintTool(descriptor: Readonly<Record<string, unknown>>): string;
 
 // @public (undocumented)
 export function formatAuditEventJsonLine(event: AuditEvent): string;
 
 // @public (undocumented)
 export function hasFactKind(facts: readonly ArgumentFact[], kind: ArgumentFact["kind"]): boolean;
+
+// @public (undocumented)
+export interface InvocationContext extends InvocationIdentity {
+    // (undocumented)
+    readonly approvalMode: "available" | "unavailable";
+    // (undocumented)
+    readonly capabilities: readonly Capability[];
+    // (undocumented)
+    readonly toolArguments: Readonly<Record<string, unknown>>;
+    // (undocumented)
+    readonly toolName: string;
+}
+
+// @public (undocumented)
+export interface InvocationExplanation {
+    // (undocumented)
+    readonly precedence: readonly PolicyRule["action"][];
+    // (undocumented)
+    readonly roles: readonly (RoleEvaluation & {
+        readonly rules: readonly RuleExplanation[];
+        readonly omitted: number;
+    })[];
+}
+
+// @public (undocumented)
+export interface InvocationImpact {
+    // (undocumented)
+    readonly after: OutcomeSummary;
+    // (undocumented)
+    readonly before: OutcomeSummary;
+    // (undocumented)
+    readonly changed: boolean;
+    // (undocumented)
+    readonly expanded: boolean;
+    // (undocumented)
+    readonly roles: readonly {
+        readonly bindingId: string;
+        readonly before?: RoleEvaluation;
+        readonly after?: RoleEvaluation;
+    }[];
+}
+
+// @public (undocumented)
+export interface InvocationResult {
+    // (undocumented)
+    readonly call: NormalizedInvocation;
+    // (undocumented)
+    readonly decision: InvocationDecision;
+}
 
 // @public (undocumented)
 export interface MatcherIssue {
@@ -104,7 +210,23 @@ export interface MatcherIssue {
 export function networkRuleMatches(rules: readonly NetworkRule[], facts: readonly ArgumentFact[], mode: "allow" | "deny"): boolean;
 
 // @public (undocumented)
+export interface NormalizedInvocation extends NormalizedToolCall {
+    // (undocumented)
+    readonly argumentFacts: readonly LocatedArgumentFact[];
+}
+
+// @public (undocumented)
 export function normalizeMcpMethod(method: string, policy: PolicyDocument): NormalizedMcpMethod;
+
+// @public (undocumented)
+export interface OutcomeSummary {
+    // (undocumented)
+    readonly action: DecisionAction;
+    // (undocumented)
+    readonly codes: readonly DecisionReasonCode[];
+    // (undocumented)
+    readonly visible: boolean;
+}
 
 // @public (undocumented)
 export function pathRuleMatches(rule: PathRule, facts: readonly ArgumentFact[], mode: "allow" | "deny"): boolean;
@@ -121,6 +243,34 @@ export interface RedactionResult {
 export function redactText(value: string, options?: RedactionPolicy | string): RedactionResult;
 
 // @public (undocumented)
+export interface ReplayOutcome {
+    // (undocumented)
+    readonly decision: PolicyDecision;
+    // (undocumented)
+    readonly visible: boolean;
+}
+
+// @public (undocumented)
+export function roleMatcherConflicts(rule: PolicyRule, kind: RoleBinding["kind"]): readonly RoleBinding["kind"][];
+
+// @public (undocumented)
+export type RuleCondition = "binding" | "tool" | "capability" | "method" | RoleBinding["kind"];
+
+// @public (undocumented)
+export interface RuleExplanation {
+    // (undocumented)
+    readonly action: PolicyRule["action"];
+    // (undocumented)
+    readonly mismatches: readonly RuleCondition[];
+    // (undocumented)
+    readonly position: number;
+    // (undocumented)
+    readonly ruleId: string;
+    // (undocumented)
+    readonly status: "selected" | "mismatch" | "lower_priority" | "later_rule";
+}
+
+// @public (undocumented)
 export function secretRuleMatches(rule: SecretRule, facts: readonly ArgumentFact[], mode: "allow" | "deny"): boolean;
 
 // @public (undocumented)
@@ -135,6 +285,18 @@ export interface ToolDescriptorInput {
 
 // @public (undocumented)
 export function toolHasNonDenyPolicyCoverage(rules: readonly PolicyRule[], toolName: string, capabilities: readonly Capability[]): boolean;
+
+// @public (undocumented)
+export interface ToolSettings {
+    // (undocumented)
+    readonly explicitCapabilities?: readonly Capability[];
+    // (undocumented)
+    readonly mode: ToolTrust["mode"] | undefined;
+    // (undocumented)
+    readonly policy: ToolPolicy | undefined;
+    // (undocumented)
+    readonly sha256: string | undefined;
+}
 
 // (No @packageDocumentation comment for this package)
 

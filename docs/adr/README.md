@@ -27,6 +27,11 @@ Track durable architecture decisions for MCP Security Proxy.
 - 0010: Gemini CLI configuration adapter
 - 0011: second external MCP server target
 - 0012: atomic live policy reload
+- 0013: OpenFeature metrics boundary
+- 0014: Gemini host approval policy
+- 0015: local approval and log operations
+- 0016: local fleet and message transport
+- 0017: role-bound invocations
 
 ## Review Blockers
 

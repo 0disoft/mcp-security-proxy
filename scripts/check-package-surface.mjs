@@ -24,7 +24,7 @@ const expectedPackageFiles = new Map([
 ]);
 const expectedEntrypointReExports = new Map([
   ["cli", ["./commands.js"]],
-  ["contracts", ["./policy.js", "./decision.js", "./audit.js", "./ops.js", "./validation.js"]],
+  ["contracts", ["./policy.js", "./decision.js", "./audit.js", "./ops.js", "./validation.js", "./verification.js"]],
   [
     "core",
     [
@@ -34,13 +34,24 @@ const expectedEntrypointReExports = new Map([
       "./evaluator.js",
       "./redactor.js",
       "./audit.js",
-      "./tool-policy-coverage.js"
+      "./tool-policy-coverage.js",
+      "./impact.js"
     ]
   ],
   ["mcp-adapter", ["./jsonrpc.js", "./method-policy.js", "./tool-call.js"]],
   [
     "proxy-runtime",
-    ["./startup-plan.js", "./audit-correlation.js", "./approval-conformance.js", "./session.js", "./stdio-bridge.js"]
+    [
+      "./startup-plan.js",
+      "./audit-correlation.js",
+      "./approval-conformance.js",
+      "./session.js",
+      "./stdio-bridge.js",
+      "./fleet.js",
+      "./memory-transport.js",
+      "./replay.js",
+      "./verification.js"
+    ]
   ],
   ["testkit", ["./fixtures.js"]]
 ]);

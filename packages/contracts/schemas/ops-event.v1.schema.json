@@ -30,13 +30,16 @@
           "type": "object",
           "required": ["maxFrameBytes"],
           "properties": {
+            "kind": { "const": "lifecycle" },
             "event": { "const": "proxy.start" },
+            "change": { "$ref": "#/$defs/change" },
             "maxFrameBytes": { "type": "integer", "minimum": 1 },
             "maxJsonDepth": { "type": "integer", "minimum": 1 }
-          },
-          "unevaluatedProperties": false
+          }
         }
-      ]
+      ],
+      "type": "object",
+      "unevaluatedProperties": false
     },
     "proxyStop": {
       "allOf": [
@@ -45,13 +48,15 @@
           "type": "object",
           "required": ["exitCode", "elapsedMs"],
           "properties": {
+            "kind": { "const": "lifecycle" },
             "event": { "const": "proxy.stop" },
             "exitCode": { "type": "integer" },
             "elapsedMs": { "type": "integer", "minimum": 0 }
-          },
-          "unevaluatedProperties": false
+          }
         }
-      ]
+      ],
+      "type": "object",
+      "unevaluatedProperties": false
     },
     "policyReloadApplied": {
       "allOf": [
@@ -62,11 +67,13 @@
           "properties": {
             "kind": { "const": "policy" },
             "event": { "const": "policy.reload_applied" },
+            "change": { "$ref": "#/$defs/change" },
             "revision": { "type": "integer", "minimum": 1 }
-          },
-          "unevaluatedProperties": false
+          }
         }
-      ]
+      ],
+      "type": "object",
+      "unevaluatedProperties": false
     },
     "policyReloadRejected": {
       "allOf": [
@@ -77,6 +84,7 @@
           "properties": {
             "kind": { "const": "policy" },
             "event": { "const": "policy.reload_rejected" },
+            "change": { "$ref": "#/$defs/change" },
             "reasonCode": {
               "enum": [
                 "read_failed",
@@ -84,13 +92,30 @@
                 "profile_missing",
                 "audit_changed",
                 "watch_failed",
+                "verification_failed",
+                "access_expanded",
                 "runtime_validation_failed"
               ]
             }
-          },
-          "unevaluatedProperties": false
+          }
         }
-      ]
+      ],
+      "type": "object",
+      "unevaluatedProperties": false
+    },
+    "change": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["previousRevision", "candidateRevision", "verification"],
+      "properties": {
+        "previousRevision": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "candidateRevision": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "verification": { "enum": ["passed", "verification_failed", "access_expanded"] }
+      }
+    },
+    "bins": {
+      "type": "array", "minItems": 9, "maxItems": 9,
+      "items": { "type": "integer", "minimum": 0 }
     },
     "metrics": {
       "type": "object",
@@ -108,6 +133,16 @@
         "policyReloadsRejected"
       ],
       "properties": {
+        "latency": {
+          "type": "object", "additionalProperties": false,
+          "required": ["evaluation", "approval", "audit", "transport"],
+          "properties": {
+            "evaluation": { "$ref": "#/$defs/bins" },
+            "approval": { "$ref": "#/$defs/bins" },
+            "audit": { "$ref": "#/$defs/bins" },
+            "transport": { "$ref": "#/$defs/bins" }
+          }
+        },
         "clientFrames": { "type": "integer", "minimum": 0 },
         "upstreamFrames": { "type": "integer", "minimum": 0 },
         "clientFramesForwarded": { "type": "integer", "minimum": 0 },

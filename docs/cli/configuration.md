@@ -27,6 +27,14 @@ This repository type owns command behavior, arguments, flags, config loading, ex
 - Optional JSON output flag for non-`run` commands
 - Read-only `config-snippet` target and optional proxy executable path
 
+## Offline policy files
+
+`init` uses `policy.json` unless `--output` selects another new file. The `local-dev` template
+creates a profile named `default` unless `--profile` overrides it. `doctor` and `simulate` use
+the same default. `lint-policy` checks every profile unless one is named. `diff-policy` reads
+two complete policies. Pass paths explicitly. Audit paths in the generated policy resolve from
+the live proxy working directory. Run diagnostics from that directory for accurate results.
+
 ## Precedence
 
 CLI flags select runtime paths and profile names. Policy files own security decisions. Environment
@@ -85,3 +93,12 @@ separator is required so Gemini stores the proxy's own upstream separator after 
 - A command changes without updating help, examples, output, and exit-code expectations.
 - JSON output exposes generated or existing file contents.
 - Runtime compatibility changes without smoke validation.
+
+One-time terminal review and size-based rotation are explicit run flags. They are not
+stored in policies. The default has no approval UI and does not prune files. Use
+`--approval-ui terminal` on trusted POSIX terminals and pair `--rotate-bytes` with
+`--keep-logs` only after reviewing [retention](../ops/observability.md).
+
+Fleet runs use a trusted local manifest and a selected server ID. They do not accept a
+second policy source, trailing command or watched replacements. Restart after manifest
+changes. Review [composition and working-directory rules](../architecture/04-policy-model.md).

@@ -70,9 +70,13 @@ Failure and recovery:
 
 - Live `run` must fail closed when audit writes fail.
 - `policy.reload_applied` records the active profile, monotonically increasing session-local policy
-  revision, and counters. `policy.reload_rejected` records only a stable rejection code:
-  `read_failed`, `invalid_policy`, `profile_missing`, `audit_changed`, `watch_failed`, or
-  `runtime_validation_failed`.
+  revision, and counters. Rejection codes include `read_failed`, `invalid_policy`,
+  `profile_missing`, `audit_changed`, `watch_failed`, `runtime_validation_failed`,
+  `verification_failed` and `access_expanded`.
+- Verified attempts include `change.previousRevision`, `change.candidateRevision` and
+  `change.verification` alongside the event timestamp. A successful recovery records
+  the same fields on `proxy.start`. Failures before verification can lack revision data.
+  Retain ops logs separately if revision history is needed.
 - `policyReloadsApplied` and `policyReloadsRejected` are cumulative for the live process and appear
   on policy events and the final `proxy.stop` event. Policy contents, parser exceptions, and local
   paths are excluded.
@@ -104,6 +108,46 @@ Before public release, validation evidence must include:
 - Required validation names: docs, artifact-safety, repository-hygiene, smoke, check.
 - Release blocker status: public release is blocked if audit retention ownership is omitted or
   described as repository-managed storage.
-- Remaining operational risk: no traces, dashboards, alerts, or built-in health endpoint exist yet;
-  lifecycle metrics are local JSON Lines only, which is acceptable for local stdio MVP but not for
-  hosted or HTTP transports.
+- Local `audit trace` correlates retained invocation records. There is no distributed tracing,
+  dashboard, alerting or built-in health endpoint. Lifecycle metrics remain local JSON Lines.
+  See the [operational contract](00-operational-contract.md#optional-telemetry-in-17) for
+  optional completion records, histogram interpretation and rollback.
+
+## Local file writer
+
+The CLI keeps one append handle per configured path and checks regular-file identity,
+owner, group and mode before each append. Rotation reopens the destination on the next
+observed change. Use trusted directories and regular files. A path change during a write
+can still leave that entry in the old file. Restart the proxy after changing access controls
+such as ACLs. New files request mode 0600. Each writer admits 64 outstanding entries and
+drains on normal shutdown. Failed appends are reported to the sink caller without replay
+because a partial write may already exist. Successful writes do not imply an fsync.
+
+## Opt-in CLI rotation and recovery
+
+Use a trusted local directory and one writer per target. Audit and ops keep separate
+writers. Pair `--rotate-bytes 10485760 --keep-logs 5` to keep five completed archives
+per target in addition to the active file. Without both options rotation is disabled
+and specifying only one is a usage error. Never combine managed and external rotation.
+Run `doctor --policy <path> --profile <id> --ops-log <path>` to check target separation
+and permissions. Check parent write access and disk capacity separately.
+
+Before a record would exceed the byte budget on a nonempty file, the CLI moves the
+active file into the adjacent `<path>.msp-archives` directory. It checks POSIX ownership
+and private permissions. One large record may exceed the limit to preserve JSONL
+boundaries. Only regular files with managed sequence and UUID names are pruned after
+a successful rename. Reserve that directory exclusively for the writer. Back up needed
+archives elsewhere before reducing retention. Removing both flags stops rotation and
+leaves archives intact.
+
+A rotation or append error follows the configured audit failure policy. Ops failures
+remain diagnostic. On error stop the writer, check permissions and space, preserve
+the active and archived files separately and inspect the last record for partial
+writes. Restart with a fresh target. Restore backups to a separate read-only location.
+Do not replay partial records. Restrict access to reports and follow the repository
+incident process if identifiers or audit data were exposed.
+
+Audit queries read a single file at a time. Include an ops file for policy reload totals.
+Totals cover the supplied files without inferring a shared session. Tool summaries group
+by name across profiles, with an overflow bucket after 1,024 names. Unsafe or oversized
+labels appear as [hidden]. Treat names, profiles and rule IDs as sensitive metadata.

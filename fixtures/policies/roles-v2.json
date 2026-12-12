@@ -1,0 +1,20 @@
+{
+  "schemaVersion": "msp.policy.v2",
+  "defaultAction": "deny",
+  "methodPolicy": {"allowedMethods": ["initialize","notifications/initialized","ping","tools/list","tools/call"], "denyUnsupported": true},
+  "profiles": [{
+    "id":"local",
+    "serverId":"files",
+    "defaultAction":"deny",
+    "discovery":["copy_file"],
+    "bindings":[
+      {"id":"source","tool":"copy_file","pointer":"/source","kind":"path","capability":"file-read"},
+      {"id":"destination","tool":"copy_file","pointer":"/destination","kind":"path","capability":"file-write"}
+    ],
+    "rules":[
+      {"id":"read-input","action":"allow","bindingId":"source","paths":{"allowedRoots":["workspace/input"]}},
+      {"id":"write-output","action":"approval_required","bindingId":"destination","paths":{"allowedRoots":["workspace/output"]}}
+    ],
+    "audit":{"destination":"file","path":"audit-v2.jsonl","onFailure":"fail_closed","includeRawArguments":false,"includeFullPaths":false}
+  }]
+}

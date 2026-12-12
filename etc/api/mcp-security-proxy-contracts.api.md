@@ -5,6 +5,22 @@
 ```ts
 
 // @public (undocumented)
+export interface ArgumentConstraint {
+    // (undocumented)
+    readonly allowed?: readonly (string | boolean | number)[];
+    // (undocumented)
+    readonly max?: number;
+    // (undocumented)
+    readonly min?: number;
+    // (undocumented)
+    readonly path: readonly string[];
+    // (undocumented)
+    readonly required?: boolean;
+    // (undocumented)
+    readonly type: "string" | "boolean" | "number" | "integer";
+}
+
+// @public (undocumented)
 export type ArgumentFact = {
     readonly kind: "path";
     readonly value: string;
@@ -34,6 +50,9 @@ export const AUDIT_EVENT_KINDS: readonly ["method-denied", "discovery-filtered",
 
 // @public (undocumented)
 export const AUDIT_EVENT_SCHEMA_VERSION: "msp.audit-event.v1";
+
+// @public (undocumented)
+export const AUDIT_EVENT_V2: "msp.audit-event.v2";
 
 // @public (undocumented)
 export const AUDIT_FAILURE_ACTIONS: readonly ["fail_closed", "warn_and_continue"];
@@ -69,7 +88,29 @@ export interface AuditCorrelation {
 }
 
 // @public (undocumented)
-export interface AuditEvent {
+export type AuditEvent = (Omit<AuditFields, "kind" | "decision"> & {
+    readonly kind: "call-completed";
+    readonly completion: CallCompletion;
+    readonly schemaVersion: typeof AUDIT_EVENT_V2;
+    readonly serverId: string;
+    readonly policyRevision: string;
+    readonly decision: InvocationDecision;
+}) | (AuditFields & ({
+    readonly schemaVersion: typeof AUDIT_EVENT_SCHEMA_VERSION;
+} | {
+    readonly schemaVersion: typeof AUDIT_EVENT_V2;
+    readonly serverId: string;
+    readonly policyRevision: string;
+}));
+
+// @public (undocumented)
+export type AuditEventKind = (typeof AUDIT_EVENT_KINDS)[number];
+
+// @public (undocumented)
+export type AuditEventSchemaVersion = typeof AUDIT_EVENT_SCHEMA_VERSION | typeof AUDIT_EVENT_V2;
+
+// @public (undocumented)
+export interface AuditFields {
     // (undocumented)
     readonly correlation?: AuditCorrelation;
     // (undocumented)
@@ -83,16 +124,8 @@ export interface AuditEvent {
     // (undocumented)
     readonly redaction: RedactionSummary;
     // (undocumented)
-    readonly schemaVersion: AuditEventSchemaVersion;
-    // (undocumented)
     readonly toolName?: string;
 }
-
-// @public (undocumented)
-export type AuditEventKind = (typeof AUDIT_EVENT_KINDS)[number];
-
-// @public (undocumented)
-export type AuditEventSchemaVersion = typeof AUDIT_EVENT_SCHEMA_VERSION;
 
 // @public (undocumented)
 export interface AuditPolicy {
@@ -106,6 +139,19 @@ export interface AuditPolicy {
     readonly onFailure: (typeof AUDIT_FAILURE_ACTIONS)[number];
     // (undocumented)
     readonly path?: string;
+}
+
+// @public (undocumented)
+export const CALL_COMPLETION_STATUSES: readonly ["forwarded", "redacted", "denied", "invalid_format", "call_denied", "upstream_error", "tool_error"];
+
+// @public (undocumented)
+export interface CallCompletion {
+    // (undocumented)
+    readonly approvalWaitMs: number;
+    // (undocumented)
+    readonly durationMs: number;
+    // (undocumented)
+    readonly status: (typeof CALL_COMPLETION_STATUSES)[number];
 }
 
 // @public (undocumented)
@@ -126,10 +172,16 @@ export interface CommandRule {
 export function createDenyByDefaultPolicy(profileId?: string): PolicyDocument;
 
 // @public (undocumented)
-export const DECISION_REASON_CODES: readonly ["jsonrpc.invalid", "jsonrpc.frame_too_large", "jsonrpc.too_deep", "jsonrpc.unmatched_response", "jsonrpc.request_extra_fields_redacted", "jsonrpc.response_extra_fields_redacted", "jsonrpc.upstream_error_data_redacted", "jsonrpc.upstream_error_message_redacted", "jsonrpc.upstream_error_redacted", "method.supported", "method.unsupported", "method.server_origin_disallowed", "method.server_origin_ping_params", "tool.not_visible", "discovery.filtered", "policy.profile_not_found", "policy.default_deny", "policy.rule_allow", "policy.rule_deny", "policy.rule_approval_required", "policy.ambiguous_path", "policy.free_form_shell", "policy.ambiguous_network", "policy.secret_capability_required", "policy.unknown_capability", "policy.approval_denied", "policy.approval_granted", "policy.approval_hook_failed", "policy.approval_hook_missing", "policy.reloaded", "runtime.upstream_exit", "runtime.upstream_stderr"];
+export function createDenyByDefaultPolicyV2(profileId?: string, serverId?: string): PolicyDocumentV2;
+
+// @public (undocumented)
+export const DECISION_REASON_CODES: readonly ["jsonrpc.invalid", "jsonrpc.frame_too_large", "jsonrpc.too_deep", "jsonrpc.unmatched_response", "jsonrpc.request_extra_fields_redacted", "jsonrpc.response_extra_fields_redacted", "jsonrpc.upstream_error_data_redacted", "jsonrpc.upstream_error_message_redacted", "jsonrpc.upstream_error_redacted", "method.supported", "method.unsupported", "method.server_origin_disallowed", "method.server_origin_ping_params", "tool.not_visible", "discovery.filtered", "tool.definition_changed", "tool.arguments_invalid", "tool.result_denied", "tool.result_redacted", "policy.profile_not_found", "policy.default_deny", "policy.rule_allow", "policy.rule_deny", "policy.rule_approval_required", "policy.ambiguous_path", "policy.free_form_shell", "policy.ambiguous_network", "policy.secret_capability_required", "policy.unknown_capability", "policy.approval_denied", "policy.approval_granted", "policy.approval_hook_failed", "policy.approval_hook_missing", "policy.reloaded", "runtime.upstream_exit", "runtime.upstream_stderr"];
 
 // @public (undocumented)
 export const DECISION_SCHEMA_VERSION: "msp.decision.v1";
+
+// @public (undocumented)
+export const DECISION_V2: "msp.decision.v2";
 
 // @public (undocumented)
 export type DecisionAction = PolicyAction;
@@ -152,16 +204,111 @@ export interface DecisionEvidence {
 export type DecisionReasonCode = (typeof DECISION_REASON_CODES)[number];
 
 // @public (undocumented)
-export type DecisionSchemaVersion = typeof DECISION_SCHEMA_VERSION;
+export type DecisionSchemaVersion = typeof DECISION_SCHEMA_VERSION | typeof DECISION_V2;
 
 // @public (undocumented)
 export type DefaultAction = "deny";
 
 // @public (undocumented)
+export const DISCOVERY_LIMITS: Readonly<{
+    pages: 256;
+    tools: 4096;
+    bytes: 16777216;
+}>;
+
+// @public (undocumented)
+export interface DiscoveryPage {
+    // (undocumented)
+    readonly cursor?: string;
+    // (undocumented)
+    readonly response: Readonly<Record<string, unknown>> & {
+        readonly id: string | number | null;
+        readonly result: Readonly<Record<string, unknown>> & {
+            readonly tools: readonly Record<string, unknown>[];
+        };
+    };
+}
+
+// @public (undocumented)
+export interface InvocationDecision extends InvocationIdentity {
+    // (undocumented)
+    readonly action: DecisionAction;
+    // (undocumented)
+    readonly evaluations: readonly RoleEvaluation[];
+    // (undocumented)
+    readonly evidence: readonly DecisionEvidence[];
+    // (undocumented)
+    readonly omittedEvaluations?: number;
+    // (undocumented)
+    readonly schemaVersion: typeof DECISION_V2;
+}
+
+// @public (undocumented)
+export interface InvocationIdentity {
+    // (undocumented)
+    readonly descriptorHash: string;
+    // (undocumented)
+    readonly discoveryGeneration: number;
+    // (undocumented)
+    readonly invocationId: string;
+    // (undocumented)
+    readonly policyRevision: string;
+    // (undocumented)
+    readonly profileId: string;
+    // (undocumented)
+    readonly serverId: string;
+}
+
+// @public (undocumented)
+export function isReplayResponse(value: unknown, id: unknown): value is ReplayResponse;
+
+// @public (undocumented)
+export function isToolBaseline(value: unknown): value is ToolBaseline;
+
+// @public (undocumented)
 export const JSON_RPC_ID_TYPES: readonly ["string", "number", "null", "absent"];
 
 // @public (undocumented)
-export function knownSchemaVersions(): readonly string[];
+export interface JsonResultPolicy {
+    // (undocumented)
+    readonly allow: readonly string[];
+    // (undocumented)
+    readonly exclude?: readonly string[];
+    // (undocumented)
+    readonly format: "json";
+    // (undocumented)
+    readonly mask?: readonly string[];
+    // (undocumented)
+    readonly maxBytes: number;
+    // (undocumented)
+    readonly maxDepth: number;
+    // (undocumented)
+    readonly maxItems: number;
+}
+
+// @public (undocumented)
+export function knownSchemaVersions(version?: PolicyDocument["schemaVersion"]): readonly string[];
+
+// @public (undocumented)
+export const LATENCY_BOUNDS_MS: readonly [1, 5, 10, 50, 100, 500, 1000, 5000];
+
+// @public (undocumented)
+export type LatencyHistograms = Readonly<Record<"evaluation" | "approval" | "audit" | "transport", readonly number[]>>;
+
+// @public (undocumented)
+export interface LegacyDecision {
+    // (undocumented)
+    readonly action: DecisionAction;
+    // (undocumented)
+    readonly evidence: readonly DecisionEvidence[];
+    // (undocumented)
+    readonly schemaVersion: typeof DECISION_SCHEMA_VERSION;
+}
+
+// @public (undocumented)
+export type LocatedArgumentFact = ArgumentFact & {
+    readonly pointer: string;
+};
 
 // @public (undocumented)
 export interface MethodPolicy {
@@ -170,6 +317,9 @@ export interface MethodPolicy {
     // (undocumented)
     readonly denyUnsupported: boolean;
 }
+
+// @public (undocumented)
+export const MSP_VERSION: "1.9.0";
 
 // @public (undocumented)
 export const MVP_ALLOWED_METHODS: readonly ["initialize", "notifications/initialized", "ping", "tools/list", "tools/call"];
@@ -254,23 +404,29 @@ export interface PathRule {
 export const POLICY_ACTIONS: readonly ["allow", "deny", "approval_required"];
 
 // @public (undocumented)
-export const POLICY_RELOAD_REJECTION_CODES: readonly ["read_failed", "invalid_policy", "profile_missing", "audit_changed", "watch_failed", "runtime_validation_failed"];
+export const POLICY_RELOAD_REJECTION_CODES: readonly ["read_failed", "invalid_policy", "profile_missing", "audit_changed", "watch_failed", "verification_failed", "access_expanded", "runtime_validation_failed"];
 
 // @public (undocumented)
 export const POLICY_SCHEMA_VERSION: "msp.policy.v1";
 
 // @public (undocumented)
+export const POLICY_V2: "msp.policy.v2";
+
+// @public (undocumented)
 export type PolicyAction = (typeof POLICY_ACTIONS)[number];
 
 // @public (undocumented)
-export interface PolicyDecision {
+export interface PolicyChange {
     // (undocumented)
-    readonly action: DecisionAction;
+    readonly candidateRevision: string;
     // (undocumented)
-    readonly evidence: readonly DecisionEvidence[];
+    readonly previousRevision: string;
     // (undocumented)
-    readonly schemaVersion: DecisionSchemaVersion;
+    readonly verification: "passed" | "verification_failed" | "access_expanded";
 }
+
+// @public (undocumented)
+export type PolicyDecision = LegacyDecision | InvocationDecision;
 
 // @public (undocumented)
 export interface PolicyDocument {
@@ -287,12 +443,22 @@ export interface PolicyDocument {
 }
 
 // @public (undocumented)
+export interface PolicyDocumentV2 extends PolicyDocument {
+    // (undocumented)
+    readonly profiles: readonly ServerProfileV2[];
+    // (undocumented)
+    readonly schemaVersion: typeof POLICY_V2;
+}
+
+// @public (undocumented)
 export type PolicyReloadRejectionCode = (typeof POLICY_RELOAD_REJECTION_CODES)[number];
 
 // @public (undocumented)
 export interface PolicyRule {
     // (undocumented)
     readonly action: PolicyAction;
+    // (undocumented)
+    readonly bindingId?: string;
     // (undocumented)
     readonly capabilities?: readonly Capability[];
     // (undocumented)
@@ -312,7 +478,7 @@ export interface PolicyRule {
 }
 
 // @public (undocumented)
-export type PolicySchemaVersion = typeof POLICY_SCHEMA_VERSION;
+export type PolicySchemaVersion = typeof POLICY_SCHEMA_VERSION | typeof POLICY_V2;
 
 // @public (undocumented)
 export const REDACTION_DETECTOR_KINDS: readonly ["secret_like", "environment_value", "path", "prompt"];
@@ -342,6 +508,69 @@ export interface RedactionSummary {
 }
 
 // @public (undocumented)
+export interface ReplayCase {
+    // (undocumented)
+    readonly request: Readonly<Record<string, unknown>> & {
+        readonly params: Readonly<Record<string, unknown>> & {
+            readonly name: string;
+        };
+    };
+    // (undocumented)
+    readonly tools: Readonly<Record<string, unknown>>;
+}
+
+// @public (undocumented)
+export interface ReplayResponse {
+    // (undocumented)
+    readonly approval?: "approve";
+    // (undocumented)
+    readonly response: {
+        readonly jsonrpc: "2.0";
+        readonly id: string | number | null;
+        readonly result: unknown;
+    };
+}
+
+// @public (undocumented)
+export interface ResultOutcome {
+    // (undocumented)
+    readonly masked: number;
+    // (undocumented)
+    readonly status: "forwarded" | "redacted" | "denied" | "invalid_format";
+}
+
+// @public (undocumented)
+export type ResultPolicy = ToolResultPolicy | JsonResultPolicy;
+
+// @public (undocumented)
+export interface RoleBinding {
+    // (undocumented)
+    readonly capability: Capability;
+    // (undocumented)
+    readonly id: string;
+    // (undocumented)
+    readonly kind: "path" | "network" | "command" | "secret";
+    // (undocumented)
+    readonly pointer: string;
+    // (undocumented)
+    readonly tool: string;
+}
+
+// @public (undocumented)
+export interface RoleEvaluation {
+    // (undocumented)
+    readonly action: DecisionAction;
+    // (undocumented)
+    readonly bindingId: string;
+    // (undocumented)
+    readonly capability: Capability;
+    // (undocumented)
+    readonly code: DecisionReasonCode;
+    // (undocumented)
+    readonly ruleId?: string;
+}
+
+// @public (undocumented)
 export interface SecretRule {
     // (undocumented)
     readonly labels: readonly string[];
@@ -352,11 +581,31 @@ export interface ServerProfile {
     // (undocumented)
     readonly audit: AuditPolicy;
     // (undocumented)
+    readonly bindings?: readonly RoleBinding[];
+    // (undocumented)
     readonly defaultAction: DefaultAction;
+    // (undocumented)
+    readonly discovery?: readonly string[];
     // (undocumented)
     readonly id: string;
     // (undocumented)
     readonly rules: readonly PolicyRule[];
+    // (undocumented)
+    readonly serverId?: string;
+    // (undocumented)
+    readonly toolPolicies?: readonly ToolPolicy[];
+    // (undocumented)
+    readonly toolTrust?: ToolTrust;
+}
+
+// @public (undocumented)
+export interface ServerProfileV2 extends ServerProfile {
+    // (undocumented)
+    readonly bindings: readonly RoleBinding[];
+    // (undocumented)
+    readonly discovery: readonly string[];
+    // (undocumented)
+    readonly serverId: string;
 }
 
 // @public (undocumented)
@@ -371,6 +620,8 @@ export interface StdioProxyMetrics {
     readonly clientFrames: number;
     // (undocumented)
     readonly clientFramesForwarded: number;
+    // (undocumented)
+    readonly latency?: LatencyHistograms;
     // (undocumented)
     readonly policyReloadsApplied: number;
     // (undocumented)
@@ -391,6 +642,7 @@ export type StdioProxyOpsEvent = {
     readonly timestamp: string;
     readonly kind: "lifecycle";
     readonly event: "proxy.start";
+    readonly change?: PolicyChange;
     readonly profileId: string;
     readonly maxFrameBytes: number;
     readonly maxJsonDepth?: number;
@@ -409,6 +661,7 @@ export type StdioProxyOpsEvent = {
     readonly timestamp: string;
     readonly kind: "policy";
     readonly event: "policy.reload_applied";
+    readonly change?: PolicyChange;
     readonly profileId: string;
     readonly revision: number;
     readonly metrics: StdioProxyMetrics;
@@ -417,16 +670,64 @@ export type StdioProxyOpsEvent = {
     readonly timestamp: string;
     readonly kind: "policy";
     readonly event: "policy.reload_rejected";
+    readonly change?: PolicyChange;
     readonly profileId: string;
     readonly reasonCode: PolicyReloadRejectionCode;
     readonly metrics: StdioProxyMetrics;
 };
 
 // @public (undocumented)
+export interface ToolBaseline {
+    // (undocumented)
+    readonly serverId: string;
+    // (undocumented)
+    readonly tools: readonly {
+        readonly name: string;
+        readonly sha256: string;
+    }[];
+}
+
+// @public (undocumented)
+export interface ToolPolicy {
+    // (undocumented)
+    readonly arguments?: readonly ArgumentConstraint[];
+    // (undocumented)
+    readonly capabilities?: readonly Capability[];
+    // (undocumented)
+    readonly name: string;
+    // (undocumented)
+    readonly result?: ResultPolicy;
+}
+
+// @public (undocumented)
+export interface ToolResultPolicy {
+    // (undocumented)
+    readonly format: "text";
+    // (undocumented)
+    readonly maxBytes: number;
+    // (undocumented)
+    readonly sensitive: "deny" | "redact";
+}
+
+// @public (undocumented)
+export interface ToolTrust {
+    // (undocumented)
+    readonly baseline: ToolBaseline;
+    // (undocumented)
+    readonly mode: "report" | "deny" | "review";
+}
+
+// @public (undocumented)
+export function validateDiscoveryCapture(input: unknown): ValidationResult<readonly DiscoveryPage[]>;
+
+// @public (undocumented)
 export function validateNormalizedToolCall(value: unknown): ValidationResult<NormalizedToolCall>;
 
 // @public (undocumented)
 export function validatePolicyDocument(value: unknown): ValidationResult<PolicyDocument>;
+
+// @public (undocumented)
+export function validateReplayCase(value: unknown): ValidationResult<ReplayCase>;
 
 // @public (undocumented)
 export function validateToolListCapture(value: unknown): ValidationResult<{
@@ -437,6 +738,9 @@ export function validateToolListCapture(value: unknown): ValidationResult<{
 }>;
 
 // @public (undocumented)
+export function validateVerificationSuite(value: unknown): ValidationResult<VerificationSuite>;
+
+// @public (undocumented)
 export type ValidationResult<T> = {
     readonly ok: true;
     readonly value: T;
@@ -445,6 +749,39 @@ export type ValidationResult<T> = {
     readonly ok: false;
     readonly errors: readonly string[];
 };
+
+// @public (undocumented)
+export interface VerificationCase extends ReplayCase {
+    // (undocumented)
+    readonly approval?: "approve";
+    // (undocumented)
+    readonly expect: VerificationExpectation;
+    // (undocumented)
+    readonly id: string;
+    // (undocumented)
+    readonly response?: ReplayResponse["response"];
+    // (undocumented)
+    readonly serverId: string;
+}
+
+// @public (undocumented)
+export interface VerificationExpectation {
+    // (undocumented)
+    readonly action: PolicyAction;
+    // (undocumented)
+    readonly approvals?: readonly string[];
+    // (undocumented)
+    readonly codes?: readonly DecisionReasonCode[];
+    // (undocumented)
+    readonly result?: ResultOutcome;
+    // (undocumented)
+    readonly rules?: readonly string[];
+    // (undocumented)
+    readonly visible: boolean;
+}
+
+// @public (undocumented)
+export type VerificationSuite = readonly VerificationCase[];
 
 // (No @packageDocumentation comment for this package)
 

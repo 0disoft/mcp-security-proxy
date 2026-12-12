@@ -41,7 +41,7 @@
     "@0disoft/mcp-security-proxy-contracts": "workspace:*",
     "@0disoft/mcp-security-proxy-core": "workspace:*",
     "@0disoft/mcp-security-proxy-runtime": "workspace:*",
-    "@openfeature/server-sdk": "1.22.0"
+    "@openfeature/server-sdk": "1.23.0"
   },
   "engines": {
     "node": ">=24.0.0"

@@ -3,3 +3,6 @@ export * from "./decision.js";
 export * from "./audit.js";
 export * from "./ops.js";
 export * from "./validation.js";
+export * from "./verification.js";
+
+export const MSP_VERSION = "1.9.0" as const;

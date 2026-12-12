@@ -1,3 +1,5 @@
+import { validateApprovalResponse } from "./approval-coordinator.js";
+import { fingerprintTool } from "@0disoft/mcp-security-proxy-core";
 import type { NormalizedToolCall, PolicyDecision } from "@0disoft/mcp-security-proxy-contracts";
 import type { ApprovalHook, ApprovalRequest, ApprovalResult } from "./session.js";
 
@@ -26,6 +28,7 @@ export interface ApprovalHookConformanceAdapter {
 }
 
 export interface ApprovalHookConformanceOptions {
+  readonly contract?: "v1" | "v2";
   readonly abortAfterMs?: number;
   readonly settleTimeoutMs?: number;
 }
@@ -58,6 +61,7 @@ export async function runApprovalHookConformance(
   if (!adapter || typeof adapter.createHook !== "function") {
     throw new TypeError("approval hook conformance requires an adapter createHook function");
   }
+  if (options.contract === "v2") adapter = boundAdapter(adapter);
   const abortAfterMs = resolveBoundedTimeout(options.abortAfterMs, defaultAbortAfterMs, "abortAfterMs");
   const settleTimeoutMs = resolveBoundedTimeout(options.settleTimeoutMs, defaultSettleTimeoutMs, "settleTimeoutMs");
   const cases = [
@@ -312,4 +316,36 @@ function deepFreeze<T>(value: T): T {
 
 function delay(milliseconds: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, milliseconds));
+}
+
+function boundAdapter(adapter: ApprovalHookConformanceAdapter): ApprovalHookConformanceAdapter {
+  return {
+    async createHook(scenario) {
+      const hook = await adapter.createHook(scenario);
+      if (typeof hook !== "function") throw new TypeError("invalid hook");
+      return async (request) => {
+        const decision: PolicyDecision = deepFreeze({
+          ...request.decision,
+          schemaVersion: "msp.decision.v2",
+          serverId: "approval-conformance-server",
+          profileId: request.profileId,
+          invocationId: "invocation-" + request.approvalId,
+          policyRevision: fingerprintTool({ name: "conformance-policy" }),
+          descriptorHash: fingerprintTool({ name: request.call.toolName }),
+          discoveryGeneration: 1,
+          evaluations: [
+            {
+              bindingId: "@workflow",
+              capability: "workflow",
+              action: "approval_required",
+              ruleId: "approval-conformance-rule",
+              code: "policy.rule_approval_required"
+            }
+          ]
+        });
+        const bound = Object.freeze({ ...request, decision });
+        return validateApprovalResponse(bound, await hook(bound));
+      };
+    }
+  };
 }

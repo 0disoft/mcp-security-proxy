@@ -30,6 +30,41 @@ policy, validate it, and generate or apply a host registration. The example expo
 `read_text_file` under one explicit lexical path. It does not turn the filesystem server into an OS
 sandbox or protect against symlink and junction escapes outside the MCP argument boundary.
 
+## Development CLI
+
+The source build reports `1.9.0`. New policies use explicit discovery and per-argument
+permissions. Try the [copy example](docs/cli/README.md#replay-a-10-case) and read the
+[migration guide](docs/library/migration-guide.md) before switching existing profiles.
+
+After `pnpm build`, run `node packages/cli/dist/main.js --version --json` to see the source
+version and schema IDs. The [candidate installation check](docs/ops/release.md#candidate-installation)
+uses isolated local archives. The public install above follows the approved release records.
+See the [host compatibility matrix](docs/ops/ci.md#host-lifecycle-evidence) for tested combinations.
+
+The [offline policy walkthrough](docs/cli/README.md#try-the-development-cli-offline) covers
+initialization, diagnostics, rule review and request simulation from a source build. These
+commands are pending release and are unavailable in the published alpha above.
+
+Use the [policy comparison walkthrough](docs/cli/README.md#compare-v2-policies-offline)
+to check approval changes before rollout. Use `audit trace` to follow one invocation.
+
+In a 1.9.0 source build, add `--audit-completion` to a v2 run for result status and
+timing. With rotation enabled, use `audit trace --input audit.jsonl --invocation <id> --archives 4 --json`
+to include the four newest archives. See the [CLI contract](docs/cli/command-contract.md#invocation-trace-17).
+
+[Verify policy and fleet expectations](docs/cli/README.md#verify-a-policy-or-fleet-offline)
+with repeatable offline cases and optional CI checks for coverage and permission changes.
+
+For [verified rollout in 1.9.0](docs/cli/command-contract.md#verified-policy-changes-in-18),
+add `--watch-policy --reload-cases suite.json` to a v2 run. Preview a fleet change offline with
+`mcp-security-proxy fleet plan --before current.json --fleet candidate.json --json`.
+
+Try [multi-page replay](docs/cli/README.md#replay-multiple-discovery-pages) or use `--jsonl --summary` for large verification runs.
+
+See [offline policy authoring](docs/cli/README.md#explain-a-role-decision) to explain individual roles and create a closed policy from a capture.
+
+[Verify synthetic tool responses](docs/cli/command-contract.md#synthetic-results-in-16) and [filter structured results](docs/architecture/04-policy-model.md#structured-results-in-16) with v2 policies.
+
 ## Source Files
 
 - AGENTS.md: agent working rules
@@ -66,7 +101,9 @@ Still intentionally narrow:
 
 - only stdio transport is implemented
 - network policy is argument-level intent policy, not OS socket enforcement
-- CLI `run` does not bundle an approval UI; approval hooks are for embedding hosts
+- opt-in one-time POSIX terminal approvals with `run --approval-ui terminal`
+- streaming `audit summary`, `audit tail` and `audit explain` plus optional log rotation
+- [CLI options and examples](docs/cli/command-contract.md)
 - the five `0.2.0-alpha.5` packages are published to npm with provenance; the exact publication
   receipt and post-publication registry evidence are tracked under `docs/ops/publications/`
 - product packages intentionally remain MCP SDK-free; pinned SDKs are used only as isolated
@@ -101,3 +138,11 @@ the completed npm release and provenance checks. ADR 0008 keeps product packages
 MCP SDK runtime dependencies. The pinned external stdio client matrix is recorded in
 docs/adr/0007-external-client-compatibility-matrix.md and backed by tracked JavaScript and Python
 client fixture evidence. It is not a claim of compatibility with arbitrary MCP clients or servers.
+
+### Multiple local servers
+
+Use [one local manifest](fixtures/fleet/local.json) for common rules and per-server limits.
+Run `mcp-security-proxy fleet check --fleet fixtures/fleet/local.json` to review it.
+[Generate separate registrations](docs/cli/README.md#manage-independent-local-servers)
+or embed the [runtime supervisor](docs/library/public-api.md#unreleased-08-runtime-and-cli).
+Each connection has its own policy, tool names, request IDs and audit sink.

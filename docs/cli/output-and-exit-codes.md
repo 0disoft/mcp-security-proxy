@@ -153,3 +153,43 @@ an authenticated Gemini session.
 - A command changes without updating help, examples, output, and exit-code expectations.
 - JSON output exposes generated or existing file contents.
 - Runtime compatibility changes without smoke validation.
+
+## Unreleased 0.4 policy commands
+
+All five commands accept `--json` and include `ok` and `command` in completed reports.
+`init` returns `created`, `template` and `profile`. `doctor` returns `profile`, `checks` and
+`warnings`. A null check denotes an unavailable probe. `simulate` returns `profile`, `stage`,
+`visible` and `decision`. `lint-policy` returns `warnings` and `diff-policy` returns `changes`.
+A policy denial, warnings or changes exit 0. In CI, inspect the arrays and decision action.
+File creation failure, failed host checks or inaccessible audit output exit 1. Invalid arguments
+or unreadable capture files exit 2. Invalid policies, missing profiles and incompatible audit
+destinations exit 3. A failed diagnostic can return a completed report with `ok: false`.
+Other JSON errors use `{ "ok": false, "error": { "code": 2, "message": "..." } }`.
+
+`tools snapshot` reports a count. `tools diff` and `tools verify` report a changes array
+with name and change fields. Verify exits 3 on differences. See [tools](command-contract.md).
+
+`audit` reports use exit 0 on success and 2 for invalid options, malformed logs or a
+missing selected line. `config-snippet --preview` returns a read-only JSON difference
+report, with exit 0 even if arguments changed. Terminal rejection denies the individual
+call. No terminal messages are written to MCP stdout.
+
+`fleet check` prints IDs, rule counts and limits. `fleet registrations` emits descriptors
+keyed by ID. `fleet effective` writes the policy exclusively and prints a confirmation.
+Usage and existing output errors return 2. Manifest validation and unknown server IDs
+return 3. Selected fleet sessions use the existing live exit codes.
+
+## 1.1 development additions
+
+A completed `diff-policy --cases` report with `--fail-on-expansion` returns 3 and
+`ok: false` on observed expansion and includes the rows for review. A mismatched policy
+identity returns 3. Invalid case input returns 2. An absent, ambiguous or oversized
+`audit trace` selection returns 2. See the [command contract](command-contract.md).
+
+## 1.2 verification suites
+
+`check-policy --cases` and `fleet verify` return 0 when configured checks pass.
+Invalid or duplicate cases and invalid option combinations return 2. Incompatible
+policies, unknown server IDs, expectation mismatches, and triggered expansion or
+coverage gates return 3. In a completed report, `failed` counts failed rows. A coverage
+gate can return 3 with zero failed rows. Check `ok` and `complete` independently.

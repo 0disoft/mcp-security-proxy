@@ -1,4 +1,9 @@
-import type { NormalizedToolCall, NormalizedToolDescriptor } from "@0disoft/mcp-security-proxy-contracts";
+import {
+  createDenyByDefaultPolicy,
+  type PolicyRule,
+  type NormalizedToolCall,
+  type NormalizedToolDescriptor
+} from "@0disoft/mcp-security-proxy-contracts";
 
 export function createFileReadToolDescriptor(): NormalizedToolDescriptor {
   return {
@@ -15,4 +20,13 @@ export function createDeniedFileReadCall(): NormalizedToolCall {
     capabilities: ["file-read"],
     argumentFacts: [{ kind: "path", value: "workspace/private-notes.md" }]
   };
+}
+
+export function createSessionPolicy(rules: readonly PolicyRule[], profileId = "local") {
+  const policy = createDenyByDefaultPolicy(profileId);
+  return { ...policy, profiles: policy.profiles.map((profile) => ({ ...profile, rules })) };
+}
+
+export function createDiscoveryPage(id: string | number, names: readonly string[], nextCursor?: string) {
+  return JSON.stringify({ jsonrpc: "2.0", id, result: { tools: names.map((name) => ({ name })), nextCursor } });
 }

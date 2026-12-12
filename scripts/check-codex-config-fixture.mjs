@@ -1,3 +1,4 @@
+import { exerciseRegistration } from "./lib/host-lifecycle.mjs";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -13,7 +14,7 @@ const tempRoot = mkdtempSync(join(tmpdir(), "msp-codex-config-"));
 
 try {
   installCodex(tempRoot);
-  const actual = runFixture(tempRoot);
+  const actual = await runFixture(tempRoot);
   const expectedPath = join(repoRoot, summaryPath);
   if (update || !existsSync(expectedPath)) {
     writeFileSync(expectedPath, `${JSON.stringify(actual, null, 2)}\n`, "utf8");
@@ -67,7 +68,7 @@ function installCodex(cwd) {
   );
 }
 
-function runFixture(cwd) {
+async function runFixture(cwd) {
   const codexHome = join(cwd, "codex-home");
   mkdirSync(codexHome, { recursive: true });
   const cliEntry = join(repoRoot, "packages", "cli", "dist", "main.js");
@@ -122,6 +123,22 @@ function runFixture(cwd) {
     throw new Error("Codex MCP registration did not create config.toml in the isolated CODEX_HOME");
   }
 
+  const invoke = (...args) => runCommand(process.execPath, [codexEntry, ...args], cwd, isolatedEnvironment);
+  await exerciseRegistration({
+    cwd,
+    root: repoRoot,
+    target: "codex-cli-json",
+    serverName,
+    register(args) {
+      invoke(...args);
+      return JSON.parse(invoke("mcp", "get", serverName, "--json").stdout).transport;
+    },
+    remove() {
+      invoke("mcp", "remove", serverName);
+      if (JSON.parse(invoke("mcp", "list", "--json").stdout).some((s) => s.name === serverName))
+        throw Error("Codex registration remained");
+    }
+  });
   return {
     schemaVersion: "msp.host-config-fixture.v1",
     target: "codex-cli-config",

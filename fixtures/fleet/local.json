@@ -1,0 +1,50 @@
+{
+  "schemaVersion": "msp.fleet.v1",
+  "common": {
+    "methodPolicy": {
+      "allowedMethods": ["initialize", "notifications/initialized", "ping", "tools/list", "tools/call"],
+      "denyUnsupported": true
+    },
+    "audit": { "onFailure": "fail_closed", "includeRawArguments": false, "includeFullPaths": false },
+    "rules": [
+      { "id": "block-shell", "action": "deny", "capabilities": ["shell"] },
+      {
+        "id": "block-private",
+        "action": "deny",
+        "capabilities": ["file-read"],
+        "paths": { "deniedRoots": ["workspace/private"] }
+      }
+    ]
+  },
+  "servers": [
+    {
+      "id": "public",
+      "command": "node",
+      "args": ["scripts/fixture-mcp-server.mjs"],
+      "auditLog": "public.audit.jsonl",
+      "limits": { "maxPendingRequests": 1, "maxFrameBytes": 65536 },
+      "rules": [
+        {
+          "id": "read-public",
+          "action": "allow",
+          "capabilities": ["file-read"],
+          "paths": { "allowedRoots": ["workspace/public"] }
+        }
+      ]
+    },
+    {
+      "id": "docs",
+      "command": "node",
+      "args": ["scripts/fixture-mcp-server.mjs"],
+      "auditLog": "docs.audit.jsonl",
+      "rules": [
+        {
+          "id": "read-docs",
+          "action": "allow",
+          "capabilities": ["file-read"],
+          "paths": { "allowedRoots": ["workspace/docs"] }
+        }
+      ]
+    }
+  ]
+}

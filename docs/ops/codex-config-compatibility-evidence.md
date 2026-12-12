@@ -35,3 +35,9 @@ get --json`, normalizes temporary paths, and deletes all temporary state.
 Codex CLI configuration can change after the pinned version. Public npm availability is required
 when the external compatibility aggregate runs. Configuration acceptance does not prove that a
 future authenticated Codex session initializes the upstream server or presents a safe approval UX.
+
+## Restart and removal in 1.9
+
+The [host lifecycle check](ci.md#host-lifecycle-evidence) also invokes `codex mcp remove`
+and verifies absence with `mcp list --json`. It reads the new fixture registration through
+a fresh CLI process and exercises the stored arguments against a local server.

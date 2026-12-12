@@ -13,7 +13,7 @@ security decisions.
 
 The stable `@0disoft/openfeature-local-provider@1.0.0` package supplies bounded local snapshot
 loading, atomic in-memory replacement, cross-platform file watching, last-known-good behavior, and
-OpenFeature configuration-change events. `@openfeature/server-sdk@1.22.0` supplies the provider
+OpenFeature configuration-change events. `@openfeature/server-sdk@1.23.0` supplies the provider
 event contract. Both packages require Node versions compatible with the repository's Node 24
 runtime floor and use Apache-2.0 licensing.
 
@@ -22,7 +22,7 @@ runtime floor and use Apache-2.0 licensing.
 The published CLI may declare these exact runtime dependencies:
 
 - `@0disoft/openfeature-local-provider@1.0.0`;
-- `@openfeature/server-sdk@1.22.0`.
+- `@openfeature/server-sdk@1.23.0`.
 
 The CLI option `--ops-feature-flags <path>` is valid only with `--ops-log`. It loads one local
 snapshot before upstream startup and watches valid replacements while the proxy runs. Only the

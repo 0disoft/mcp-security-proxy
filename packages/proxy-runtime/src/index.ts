@@ -3,3 +3,7 @@ export * from "./audit-correlation.js";
 export * from "./approval-conformance.js";
 export * from "./session.js";
 export * from "./stdio-bridge.js";
+export * from "./fleet.js";
+export * from "./memory-transport.js";
+export * from "./replay.js";
+export * from "./verification.js";

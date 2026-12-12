@@ -42,3 +42,11 @@ operator.
   state to restore.
 - Remaining operational risk: local operator policy and audit backup are outside repository
   control.
+
+## Revision-pinned launch in 1.8
+
+Retain the previous file outside the watched path. Obtain its full fingerprint from
+`change.previousRevision` in the applied event. Confirm the current baseline matches
+the deployed policy, then use the [recovery launch](../cli/command-contract.md#verified-policy-changes-in-18).
+Check `proxy.start.change.candidateRevision` before routing traffic. Reconcile the active file
+before resuming watch mode. Ops history cannot reconstruct missing policy files.

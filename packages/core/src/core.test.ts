@@ -10,7 +10,7 @@ import {
 } from "@0disoft/mcp-security-proxy-contracts";
 import { createAuditEvent, formatAuditEventJsonLine } from "./audit.js";
 import { classifyToolDescriptor } from "./classifier.js";
-import { evaluateToolCall } from "./evaluator.js";
+import { compilePolicy, evaluateToolCall } from "./evaluator.js";
 import { evaluateMcpMethod } from "./method-policy.js";
 import { redactText } from "./redactor.js";
 import { toolHasNonDenyPolicyCoverage } from "./tool-policy-coverage.js";
@@ -752,3 +752,37 @@ function readFixture<T>(path: string): T {
 function readTextFixture(path: string): string {
   return readFileSync(resolve(repoRoot, path), "utf8");
 }
+
+it("matches linear evaluation and discovery across mixed selectors and rule order", () => {
+  const source = readFixture<PolicyDocument>("fixtures/policies/local-dev.json");
+  const base = readFixture<NormalizedToolCall>("fixtures/mcp/call-file-read-allowed.json");
+  const mixed: PolicyDocument["profiles"][number]["rules"] = [
+    { id: "all", action: "allow", methods: ["tools/call"] },
+    { id: "specific", action: "allow", tools: ["read_file"], capabilities: ["file-read"] },
+    { id: "approve", action: "approval_required", tools: ["read_file"] },
+    ...source.profiles[0]!.rules,
+    { id: "block", action: "deny", tools: ["read_file"], capabilities: ["file-read"] }
+  ];
+  for (let size = 1; size <= mixed.length; size++) {
+    for (const rules of [mixed.slice(0, size), mixed.slice(0, size).toReversed()]) {
+      const policy = { ...source, profiles: [{ ...source.profiles[0]!, rules }] };
+      const compiled = compilePolicy(policy);
+      for (const profileId of ["local", "missing"])
+        for (const toolName of ["read_file", "other"])
+          for (const capabilities of [["file-read"], ["unknown"], [], ["file-read", "workflow"]] as const) {
+            const call = { ...base, toolName, capabilities };
+            for (const approvalHookAvailable of [true, false]) {
+              const input = { profileId, call, approvalHookAvailable };
+              expect(compiled.evaluate(input)).toEqual(evaluateToolCall({ ...input, policy }));
+            }
+            expect(compiled.covers(profileId, toolName, capabilities)).toBe(
+              profileId === "local" && toolHasNonDenyPolicyCoverage(rules, toolName, capabilities)
+            );
+          }
+      rules.length = 0;
+      expect(compiled.policy.profiles[0]?.rules).toHaveLength(size);
+      expect(Object.isFrozen(compiled.policy.profiles[0]?.rules)).toBe(true);
+    }
+  }
+  expect(() => compilePolicy({ ...source, profiles: [] })).toThrow("policy failed validation");
+});

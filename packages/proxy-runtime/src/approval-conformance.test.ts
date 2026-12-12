@@ -1,3 +1,4 @@
+import { adaptSingleApproval } from "./session.js";
 import { describe, expect, it } from "vitest";
 import {
   runApprovalHookConformance,
@@ -139,3 +140,14 @@ function createCompliantHook(scenario: ApprovalHookConformanceScenario) {
     approved: request.approvalId.endsWith("-approve")
   });
 }
+
+it("checks v2 host responses against each invocation", async () => {
+  const report = await runApprovalHookConformance(
+    { createHook: (scenario) => adaptSingleApproval(createCompliantHook(scenario)) },
+    { contract: "v2" }
+  );
+  expect(report.passed).toBe(true);
+  const legacy = await runApprovalHookConformance({ createHook: createCompliantHook }, { contract: "v2" });
+  expect(legacy.passed).toBe(false);
+  expect(legacy.cases[0]?.passed).toBe(false);
+});

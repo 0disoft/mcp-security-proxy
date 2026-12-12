@@ -41,6 +41,200 @@ Migration notes must include:
 - security impact, especially when behavior can allow or deny different MCP tool calls
 - rollback or downgrade notes when possible
 
+## Unreleased 1.9 changes
+
+The additive version export needs no policy conversion. Run `pnpm run package-surface`
+to install the local candidate packages in isolation, compile a TypeScript consumer and
+exercise `migrate policy` followed by `migrate verify`. Review your own migration with
+representative cases before replacing a policy. Keep the original file to roll back.
+
+## Unreleased 1.8 changes
+
+Extend strict ops readers for optional `change` metadata and handle `verification_failed`
+and `access_expanded` in reload switches. Host implementations of `FleetSupervisor` must
+provide `applyPolicies`. Existing `startFleet` callers receive this method automatically.
+To downgrade, stop submitting stages, preserve the active per-server policies and launch
+the previous runtime from reviewed files. Retain a compatible reader for prior logs.
+
+## Unreleased 1.7 changes
+
+Recompile exhaustive audit switches with a `call-completed` case and update strict v2 audit
+and v1 ops validators before enabling recording. Count calls from `call-decision` only.
+Leave `auditCompletion` and `measureLatency` unset to retain existing writer output.
+Trace consumers should accept the additional status field and text heading. On downgrade
+keep readers capable of processing previously written events.
+
+## Unreleased 1.6 development changes
+
+Existing text policies and suites without responses remain valid. Narrow
+`toolPolicy.result` by format when reading its text-specific `sensitive` field.
+Deploy compatible readers before enabling JSON policies or response cases.
+Check that upstream tools provide empty content alongside the structured object.
+For rollback, unpublish affected tools and restore the previous reviewed policy
+and invocation-only suites before switching binaries. Removing an inspection
+rule while leaving a tool published could expose its entire response.
+
+## Unreleased 1.5 development changes
+
+Existing policies, captures and audit documents require no conversion. CLI consumers
+should accept new lint warnings and handle per-tool and per-binding changes in place
+of coarse `discovery_changed` and `bindings_changed` entries. Rule changes can now
+report `approval_added`. Keep non-sensitive IDs for tools, roles and rules because
+reports display those identifiers. Older clients can still use generated v2 drafts.
+To roll back, remove the new flags, explanation imports and detailed report parsing,
+then restore the previous CLI and package set. Keep a reviewed copy of the original
+policy until the draft has passed verification.
+
+## Unreleased 1.4 development changes
+
+Existing complete single-page captures, verification arrays and baseline files
+remain usable. Remove duplicate tool names across the entire capture. Split large
+verification runs into JSONL records or reference a shared capture within a JSON
+document. JSON inputs for capture inspection, simulation and policy comparisons
+now have a 16 MiB budget. To roll back, expand references, combine ordered pages
+into a complete result only if it fits the old frame budget, and split suites into
+arrays of up to 256 cases. Remove the new switches and SDK imports. Keep 1.4 for
+captures that cannot fit one frame or require the actual page generation.
+
+## Unreleased 1.3 development changes
+
+Existing conforming policies and suites need no conversion. Comparison and verification
+use shared capture checks. Supply a complete list without `nextCursor`, exactly one
+matching tool, and only `name` and optional `arguments` in call params. Remove unsupported
+params or recapture malformed responses before replay. To roll back, switch embedded
+verification to the 1.2 CLI and remove imports of the new SDK symbols before restoring
+the previous package set. Policy revisions retain the 1.2 format.
+
+## Unreleased 1.2 development changes
+
+Existing policy and fleet documents need no edits. Verification suites require v2.
+Keep the original comparison array for diff-policy and migrate verify. For the new
+verification commands, make a copy and add id, serverId and expect to each case.
+See the [examples](../cli/README.md#verify-a-policy-or-fleet-offline). For rollback,
+remove verification steps, restore the 1.1 executable and replace replay API calls
+with the previous host integration. No persisted state conversion is required.
+
+## Unreleased 1.1 development changes
+
+Existing policies, fleets, approval hooks and log files need no conversion. Review new
+`diff-policy --cases` reports before enabling the optional expansion gate. Preserve stable
+binding IDs across revisions. Use synthetic cases and keep captures out of logs. To roll
+back, remove the new flags and trace command from scripts and restore the 1.0 executable.
+The gate only covers the supplied cases and preview decisions. It does not execute tools,
+check returned content or predict how a human reviewer would respond.
+
+## Unreleased 1.0 development changes
+
+Keep the old executable, policy, fleet and logs. Build the source CLI and use fresh output
+paths. The published alpha remains separate. A v1 normalized call has lost the field positions
+needed by v2. Prepare a nonempty JSON array of cases like
+[the copy capture](../../fixtures/mcp/copy-case-v2.json), using synthetic values.
+
+```sh
+cli=packages/cli/dist/main.js
+node "$cli" migrate policy --from old.json --out next.json --profile local --cases cases.json
+node "$cli" migrate fleet --from fleet.json --out next-fleet.json
+node "$cli" check-policy --policy next.json --json
+node "$cli" migrate verify --before old.json --after next.json --profile local --cases cases.json --json
+```
+
+1. Review every rule. The converter initially uses the profile ID as serverId. Without cases,
+   nothing is published. Only visible, allowed calls with one unambiguous supported fact and
+   capability can propose a binding. Fleet drafts start closed for each server. Review profileId,
+   server identity, baselines, discovery, bindings and audit paths separately.
+2. Assign bindingId to restrict rules to individual roles. Review unscoped rules carefully.
+   See [the sample policy](../../fixtures/policies/roles-v2.json). Validate again after editing.
+   Compare visibility and actions for each profile with approval availability simulated.
+   Exit 3 indicates differences or invalid policy. Review reason codes even on exit 0.
+   Sample equivalence covers only the supplied cases.
+3. Upgrade approval hooks and audit readers using the [SDK contract](public-api.md).
+   Read both msp.audit-event.v1 and msp.audit-event.v2. Check the nested decision version
+   independently. Invocation decisions include evaluations and identity. Early denials can
+   have no role evaluations. Protocol events can contain msp.decision.v1.
+4. Drain active sessions and restart with the reviewed v2 files and separate logs. Verify fresh
+   discovery and approval before enabling clients. To roll back, stop the new sessions, restore
+   the old executable, host adapter and original files, then restart. Keep v2 logs separate.
+   Cross-version hot reload and reverse conversion are unsupported.
+
+## Unreleased 0.8 development changes
+
+Existing run and runStdioProxy callers need no changes. Add `fleet` to exhaustive CLI
+switches. The launch manifest is separate from msp.policy.v1. Review each exported
+policy before switching registrations. The new runtime message ports and supervisor
+are additive. Pending limits, TTL and an AbortSignal are optional for stdio callers.
+To downgrade, export the reviewed effective policies, configure each corresponding
+command separately and restore the previous binary. Recheck limits because older
+CLI versions cannot apply all per-server settings.
+
+## Unreleased 0.7 development changes
+
+Add `audit` to exhaustive CLI switches. Embedders can implement the four optional
+callbacks in [public-api.md](public-api.md) before opting into the new commands.
+Existing policies and JSONL formats are unchanged. Keep audit, ops, policy and flag
+files separate. Live runs now reject overlapping log and configuration destinations.
+Doctor emits `approval_requires_ui_or_host_hook` in place of `cli_has_no_approval_hook`.
+It accepts only command/args descriptors without extra fields. To downgrade, remove the
+new options, keep archives outside the active path and restore the previous executable.
+Calls requiring approval then fail closed unless an embedding host supplies a hook.
+
+## Unreleased 0.6 development changes
+
+Existing policies keep their behavior. The new fields are opt-in additions to the draft v1
+schema. Upgrade all readers before adding them. Exhaustive command and decision handlers
+must accept `tools` and the four new `tool.*` codes listed in decision-codes.md. Implementations
+of CompiledPolicy need `toolSettings`. Rebuild via compilePolicy for the default implementation.
+
+A profile ID binds one server baseline. Review a complete raw discovery capture offline and
+embed the resulting lock object as `toolTrust.baseline`. Keep the lock under operator control.
+A live reload replaces the embedded copy. Review mode requires a host approval hook to proceed.
+Use simulate instead of eval-call for requests with structured constraints. Older binaries
+reject the new fields. Roll back with a previously reviewed compatible policy and binary
+together, since dropping tool checks can expand permissions.
+
+## Unreleased 0.5 development changes
+
+Core consumers may call `compilePolicy` once per validated document. Existing
+`evaluateToolCall` calls remain supported. No policy or audit schema migration is required.
+
+Stdio hosts must correlate replies by ID and support concurrent approval prompts. A waiting
+prompt previously stalled unrelated frames. Up to 16 pending prompts share a 16 MiB frame
+budget per session. Calls exceeding either limit fail closed. Client EOF cancels unanswered
+prompts. Replacing discovery invalidates pending grants even for the same tool name.
+
+CLI operators should use regular files for audit and ops logs. Symlink destinations are
+rejected. New log files request mode 0600. To roll back, restore the previous binary and
+use the original evaluator API. The previous bridge serializes approval waits again.
+
+## Unreleased 0.4 development changes
+
+CLI consumers with exhaustive command switches must handle five more CommandName values.
+The original five registry entries remain first. The new entries are `init`, `doctor`,
+`simulate`, `lint-policy` and `diff-policy`. Hosts may supply optional CliIo callbacks for
+exclusive file creation and read-only audit file checks. Missing callbacks disable initialization
+or mark the write probe as skipped. The binary supplies both callbacks. Duplicate options and
+missing option values now fail with usage code 2. Pass each flag once with its documented value.
+
+Existing policies and audit schemas need no migration. Initialization grants no tool permissions.
+On downgrade, retain your policy files and use the prior check-policy and eval-call workflows.
+The prior CLI accepts normalized calls only for offline evaluation.
+
+## Unreleased 0.3 development changes
+
+Hosts using `ProxySession` or the stdio bridge must start `tools/list` without a cursor. Earlier
+builds treated any string cursor as a continuation. Send only the last returned `nextCursor`
+once. A fresh request immediately clears prior visibility, so wait for discovery before calling
+tools. The proxy rejects stale approvals if rediscovery has replaced the selected tool.
+
+An invalid cursor receives `jsonrpc.invalid` before forwarding. A repeated cursor from the server,
+a tool name repeated across pages, or exceeding 256 pages, 4,096 entries or 16 MiB of response
+frames invalidates the chain. An upstream list error also clears visibility. Start over without
+a cursor after an error. After a policy reload, use a fresh request ID. Late list responses from
+the prior revision return a sanitized error without changing the new list.
+
+No policy file, exported TypeScript signature, CLI flag or audit schema migration is required.
+To roll back, restore all five packages at `0.2.0-alpha.5` together and restart sessions. The
+older release lacks these chain checks. Prefer a single-page server during rollback.
+
 ## Current Migration Notes
 
 The latest published prerelease is `0.2.0-alpha.5`. It contains the additive and

@@ -113,3 +113,10 @@ HTTP support remains blocked until:
 
 HTTP transport is not implemented. The repository may discuss HTTP only as a future compatibility
 target until the gates above are satisfied.
+
+## 0.8 review
+
+ADR 0016 introduces the local message boundary and test adapter. The repository still
+lacks a named HTTP-only consumer, an authentication owner, a deployment/session design
+and a pinned independent fixture pair. The demand gate remains unsatisfied. Streamable
+HTTP stays excluded from implementation and release claims.

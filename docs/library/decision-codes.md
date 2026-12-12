@@ -45,6 +45,10 @@ must move together. After public release, semantic versioning and migration guid
 | `method.server_origin_ping_params` | A server-origin `ping` carried params and was denied. |
 | `tool.not_visible` | A tool call referenced a tool not visible in the latest sanitized discovery state. |
 | `discovery.filtered` | Tool discovery was filtered or sanitized before forwarding. |
+| `tool.definition_changed` | A pinned definition changed, was added or disappeared, or the call requires review. |
+| `tool.arguments_invalid` | A structured argument constraint failed or the evaluator lacked the input. |
+| `tool.result_denied` | The result violated content, sensitivity or size constraints. |
+| `tool.result_redacted` | The proxy redacted text or removed or masked structured fields before forwarding a result. |
 | `policy.profile_not_found` | The selected policy profile was missing. |
 | `policy.default_deny` | No explicit allow or approval-required rule matched, so default deny applied. |
 | `policy.rule_allow` | An explicit allow rule matched. |

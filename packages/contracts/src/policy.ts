@@ -24,7 +24,15 @@ export const MVP_ALLOWED_METHODS = [
   "tools/call"
 ] as const;
 
-export type PolicySchemaVersion = typeof POLICY_SCHEMA_VERSION;
+export const POLICY_V2 = "msp.policy.v2" as const;
+export type PolicySchemaVersion = typeof POLICY_SCHEMA_VERSION | typeof POLICY_V2;
+export interface RoleBinding {
+  readonly id: string;
+  readonly tool: string;
+  readonly pointer: string;
+  readonly kind: "path" | "network" | "command" | "secret";
+  readonly capability: Capability;
+}
 export type MvpAllowedMethod = (typeof MVP_ALLOWED_METHODS)[number];
 export type PolicyAction = (typeof POLICY_ACTIONS)[number];
 export type DefaultAction = "deny";
@@ -56,6 +64,7 @@ export interface SecretRule {
 }
 
 export interface PolicyRule {
+  readonly bindingId?: string;
   readonly id: string;
   readonly action: PolicyAction;
   readonly tools?: readonly string[];
@@ -86,6 +95,11 @@ export interface RedactionPolicy {
 }
 
 export interface ServerProfile {
+  readonly serverId?: string;
+  readonly discovery?: readonly string[];
+  readonly bindings?: readonly RoleBinding[];
+  readonly toolTrust?: ToolTrust;
+  readonly toolPolicies?: readonly ToolPolicy[];
   readonly id: string;
   readonly defaultAction: DefaultAction;
   readonly rules: readonly PolicyRule[];
@@ -121,5 +135,61 @@ export function createDenyByDefaultPolicy(profileId = "default"): PolicyDocument
         }
       }
     ]
+  };
+}
+
+export interface ToolBaseline {
+  readonly serverId: string;
+  readonly tools: readonly { readonly name: string; readonly sha256: string }[];
+}
+export interface ToolTrust {
+  readonly mode: "report" | "deny" | "review";
+  readonly baseline: ToolBaseline;
+}
+export interface ArgumentConstraint {
+  readonly path: readonly string[];
+  readonly type: "string" | "boolean" | "number" | "integer";
+  readonly required?: boolean;
+  readonly allowed?: readonly (string | boolean | number)[];
+  readonly min?: number;
+  readonly max?: number;
+}
+export interface ToolResultPolicy {
+  readonly format: "text";
+  readonly maxBytes: number;
+  readonly sensitive: "deny" | "redact";
+}
+export interface JsonResultPolicy {
+  readonly format: "json";
+  readonly maxBytes: number;
+  readonly maxDepth: number;
+  readonly maxItems: number;
+  readonly allow: readonly string[];
+  readonly exclude?: readonly string[];
+  readonly mask?: readonly string[];
+}
+export type ResultPolicy = ToolResultPolicy | JsonResultPolicy;
+export interface ToolPolicy {
+  readonly name: string;
+  readonly capabilities?: readonly Capability[];
+  readonly arguments?: readonly ArgumentConstraint[];
+  readonly result?: ResultPolicy;
+}
+
+export interface ServerProfileV2 extends ServerProfile {
+  readonly serverId: string;
+  readonly discovery: readonly string[];
+  readonly bindings: readonly RoleBinding[];
+}
+export interface PolicyDocumentV2 extends PolicyDocument {
+  readonly schemaVersion: typeof POLICY_V2;
+  readonly profiles: readonly ServerProfileV2[];
+}
+export function createDenyByDefaultPolicyV2(profileId = "default", serverId = profileId): PolicyDocumentV2 {
+  const base = createDenyByDefaultPolicy(profileId);
+  return {
+    ...base,
+    schemaVersion: POLICY_V2,
+    profiles: base.profiles.map((p) => ({ ...p, serverId, discovery: [], bindings: [] }))
   };
 }

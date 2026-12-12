@@ -1,0 +1,114 @@
+[
+  {
+    "id": "public-reads-public",
+    "serverId": "public",
+    "tools": {
+      "tools": [
+        {
+          "name": "read_file"
+        }
+      ]
+    },
+    "request": {
+      "jsonrpc": "2.0",
+      "id": 2,
+      "method": "tools/call",
+      "params": {
+        "name": "read_file",
+        "arguments": {
+          "path": "workspace/public/report.md"
+        }
+      }
+    },
+    "expect": {
+      "visible": true,
+      "action": "allow",
+      "rules": [
+        "read-public"
+      ]
+    }
+  },
+  {
+    "id": "public-reads-docs",
+    "serverId": "public",
+    "tools": {
+      "tools": [
+        {
+          "name": "read_file"
+        }
+      ]
+    },
+    "request": {
+      "jsonrpc": "2.0",
+      "id": 2,
+      "method": "tools/call",
+      "params": {
+        "name": "read_file",
+        "arguments": {
+          "path": "workspace/docs/report.md"
+        }
+      }
+    },
+    "expect": {
+      "visible": true,
+      "action": "deny",
+      "rules": []
+    }
+  },
+  {
+    "id": "docs-reads-public",
+    "serverId": "docs",
+    "tools": {
+      "tools": [
+        {
+          "name": "read_file"
+        }
+      ]
+    },
+    "request": {
+      "jsonrpc": "2.0",
+      "id": 2,
+      "method": "tools/call",
+      "params": {
+        "name": "read_file",
+        "arguments": {
+          "path": "workspace/public/report.md"
+        }
+      }
+    },
+    "expect": {
+      "visible": true,
+      "action": "deny",
+      "rules": []
+    }
+  },
+  {
+    "id": "docs-reads-docs",
+    "serverId": "docs",
+    "tools": {
+      "tools": [
+        {
+          "name": "read_file"
+        }
+      ]
+    },
+    "request": {
+      "jsonrpc": "2.0",
+      "id": 2,
+      "method": "tools/call",
+      "params": {
+        "name": "read_file",
+        "arguments": {
+          "path": "workspace/docs/report.md"
+        }
+      }
+    },
+    "expect": {
+      "visible": true,
+      "action": "allow",
+      "rules": [
+        "read-docs"
+      ]
+    }
+  }
+]

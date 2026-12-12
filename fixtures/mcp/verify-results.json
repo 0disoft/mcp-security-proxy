@@ -1,0 +1,210 @@
+{
+  "captures": {
+    "files": {
+      "tools": [
+        {
+          "name": "copy_file"
+        },
+        {
+          "name": "read_file"
+        }
+      ]
+    }
+  },
+  "cases": [
+    {
+      "id": "forwarded",
+      "serverId": "files",
+      "tools": {
+        "capture": "files"
+      },
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "tools/call",
+        "params": {
+          "name": "copy_file",
+          "arguments": {
+            "source": "workspace/input/a.txt",
+            "destination": "workspace/output/b.txt"
+          }
+        }
+      },
+      "expect": {
+        "visible": true,
+        "action": "approval_required",
+        "approvals": [
+          "destination"
+        ],
+        "rules": [
+          "read-input",
+          "write-output"
+        ],
+        "result": {
+          "status": "forwarded",
+          "masked": 0
+        }
+      },
+      "approval": "approve",
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "result": {
+          "content": [],
+          "structuredContent": {
+            "summary": {
+              "count": 2
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "redacted",
+      "serverId": "files",
+      "tools": {
+        "capture": "files"
+      },
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "tools/call",
+        "params": {
+          "name": "copy_file",
+          "arguments": {
+            "source": "workspace/input/a.txt",
+            "destination": "workspace/output/b.txt"
+          }
+        }
+      },
+      "expect": {
+        "visible": true,
+        "action": "approval_required",
+        "approvals": [
+          "destination"
+        ],
+        "rules": [
+          "read-input",
+          "write-output"
+        ],
+        "result": {
+          "status": "redacted",
+          "masked": 1
+        }
+      },
+      "approval": "approve",
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "result": {
+          "content": [],
+          "structuredContent": {
+            "summary": {
+              "owner": "example",
+              "internal": 1
+            },
+            "debug": true
+          }
+        }
+      }
+    },
+    {
+      "id": "denied",
+      "serverId": "files",
+      "tools": {
+        "capture": "files"
+      },
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "tools/call",
+        "params": {
+          "name": "copy_file",
+          "arguments": {
+            "source": "workspace/input/a.txt",
+            "destination": "workspace/output/b.txt"
+          }
+        }
+      },
+      "expect": {
+        "visible": true,
+        "action": "approval_required",
+        "approvals": [
+          "destination"
+        ],
+        "rules": [
+          "read-input",
+          "write-output"
+        ],
+        "result": {
+          "status": "denied",
+          "masked": 0
+        }
+      },
+      "approval": "approve",
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "result": {
+          "content": [],
+          "structuredContent": {
+            "summary": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "invalid_format",
+      "serverId": "files",
+      "tools": {
+        "capture": "files"
+      },
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "tools/call",
+        "params": {
+          "name": "copy_file",
+          "arguments": {
+            "source": "workspace/input/a.txt",
+            "destination": "workspace/output/b.txt"
+          }
+        }
+      },
+      "expect": {
+        "visible": true,
+        "action": "approval_required",
+        "approvals": [
+          "destination"
+        ],
+        "rules": [
+          "read-input",
+          "write-output"
+        ],
+        "result": {
+          "status": "invalid_format",
+          "masked": 0
+        }
+      },
+      "approval": "approve",
+      "response": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "result": {
+          "content": [],
+          "structuredContent": []
+        }
+      }
+    }
+  ]
+}

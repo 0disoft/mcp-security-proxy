@@ -1,4 +1,5 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { MSP_VERSION } from "../packages/contracts/dist/index.js";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -21,6 +22,11 @@ const npmCommandPrefix =
 const tempRoot = mkdtempSync(join(tmpdir(), "mcp-security-proxy-consumer-"));
 
 try {
+  if (!/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/u.test(MSP_VERSION)) throw Error("invalid candidate version");
+  for (const file of ["README.md", "docs/cli/command-contract.md"]) {
+    if (!readFileSync(join(root, file), "utf8").includes("reports `" + MSP_VERSION + "`"))
+      throw Error(file + " source version drift");
+  }
   const archives = packages.map(packAndInspectPackage);
   const externalArchives = packInstalledExternalDependencyGraph();
   const consumerRoot = join(tempRoot, "consumer");
@@ -53,7 +59,8 @@ try {
     }
   );
 
-  runInstalledPackageConsumerSmoke({ consumerRoot, root });
+  runInstalledPackageConsumerSmoke({ consumerRoot, root, expectedVersion: MSP_VERSION });
+  verifyCandidate(consumerRoot);
 
   console.log(
     `package consumer smoke passed for ${packages.length} publishable packages and ${externalArchives.length} external dependency packages`
@@ -74,7 +81,29 @@ function packAndInspectPackage(spec) {
   if (archives.length !== 1) {
     throw new Error(`${spec.name}: expected one package archive, found ${archives.length}`);
   }
-  const archivePath = join(packDirectory, archives[0]);
+  const original = join(packDirectory, archives[0]);
+  const manifest = inspectArchive(spec, original);
+  const staging = join(tempRoot, "candidate", spec.directory);
+  mkdirSync(staging, { recursive: true });
+  for (const item of [...manifest.files, "README.md", "LICENSE"]) {
+    const source = item === "LICENSE" ? join(root, item) : join(root, "packages", spec.directory, item);
+    cpSync(source, join(staging, item), { recursive: true });
+  }
+  manifest.version = MSP_VERSION;
+  for (const dep of packages) {
+    if (Object.hasOwn(manifest.dependencies ?? {}, dep.name)) manifest.dependencies[dep.name] = MSP_VERSION;
+  }
+  writeJson(join(staging, "package.json"), manifest);
+  const packed = runCommand(
+    npmCommand,
+    [...npmCommandPrefix, "pack", "--offline", "--ignore-scripts", "--json"],
+    staging
+  );
+  const path = join(staging, JSON.parse(packed.stdout)[0].filename);
+  assertEqual(inspectArchive(spec, path).version === MSP_VERSION, "candidate version drift");
+  return path;
+}
+function inspectArchive(spec, archivePath) {
   const entries = readTarEntries(archivePath);
   const entryNames = new Set(entries.keys());
   const requiredFiles = [
@@ -124,7 +153,46 @@ function packAndInspectPackage(spec) {
       );
     }
   }
-  return archivePath;
+  return manifest;
+}
+function verifyCandidate(cwd) {
+  const cli = join(cwd, "node_modules", "@0disoft", "mcp-security-proxy-cli", "dist", "main.js");
+  const run = (...args) => runCommand(process.execPath, [cli, ...args], cwd).stdout.trim();
+  const sdk = runCommand(
+    process.execPath,
+    [
+      "--input-type=module",
+      "-e",
+      'import { MSP_VERSION } from "@0disoft/mcp-security-proxy-contracts";console.log(MSP_VERSION)'
+    ],
+    cwd
+  );
+  assertEqual(
+    sdk.stdout.trim() === MSP_VERSION &&
+      run("--version") === MSP_VERSION &&
+      JSON.parse(run("--version", "--json")).version === MSP_VERSION,
+    "installed SDK and CLI must match candidate"
+  );
+  const before = join(root, "fixtures/policies/local-dev.json");
+  const after = join(cwd, "upgraded.json"),
+    cases = join(cwd, "cases.json");
+  const load = (name) => JSON.parse(readFileSync(join(root, "fixtures/mcp", name + ".json"), "utf8"));
+  const sample = { tools: load("tools-list-basic"), request: load("request-read-file") };
+  const denied = structuredClone(sample);
+  denied.request.params.arguments.path = "workspace/private/document.md";
+  writeJson(cases, [sample, denied]);
+  const flags = ["--profile", "local", "--cases", cases, "--json"];
+  const draft = JSON.parse(run("migrate", "policy", "--from", before, "--out", after, ...flags));
+  const report = JSON.parse(run("migrate", "verify", "--before", before, "--after", after, ...flags));
+  assertEqual(
+    draft.reviewRequired &&
+      report.ok &&
+      report.rows.length === 2 &&
+      report.rows[0].after.action === "allow" &&
+      report.rows[1].after.action === "deny",
+    "installed migration changed access"
+  );
+  console.log("Installed candidate " + MSP_VERSION + " verified with migration");
 }
 
 function packInstalledExternalDependencyGraph() {
@@ -204,7 +272,13 @@ function packInstalledExternalPackage(packageRoot, manifest) {
     root,
     { NPM_CONFIG_OFFLINE: "true" }
   );
-  const packed = JSON.parse(packResult.stdout);
+  // npm 11 returns an array. npm 12 keys the report by package name.
+  const report = JSON.parse(packResult.stdout);
+  const packed = Array.isArray(report)
+    ? report
+    : report && Object.keys(report).length === 1 && Object.hasOwn(report, manifest.name)
+      ? [report[manifest.name]]
+      : [];
   if (!Array.isArray(packed) || packed.length !== 1) {
     throw new Error(`${manifest.name}: expected one external npm pack result`);
   }

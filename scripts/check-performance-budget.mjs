@@ -122,3 +122,5 @@ function collectPerformanceFailure(fn) {
   }
   return "";
 }
+await import("./benchmark-sessions.mjs");
+await import("./benchmark-fleet.mjs");

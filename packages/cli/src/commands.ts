@@ -1,17 +1,34 @@
+import { inputFile } from "./input.js";
+import { verifyCases } from "./verify-cases.js";
+import { migrateCommand } from "./migrate.js";
+import { simulate, readCase, describeReplay } from "./simulate.js";
+import { fleetCommand, selectFleetRun } from "./fleet.js";
+import { isDeepStrictEqual } from "node:util";
+import { resolve } from "node:path";
+import type { ApprovalHook } from "@0disoft/mcp-security-proxy-runtime";
+import { auditCommand } from "./audit-query.js";
+import { toolsCommand } from "./tools.js";
 import {
+  MSP_VERSION,
   knownSchemaVersions,
   parsePolicyDocumentJson,
+  validateVerificationSuite,
+  type PolicyChange,
   validateNormalizedToolCall,
   validateToolListCapture,
+  validateDiscoveryCapture,
   type PolicyDocument
 } from "@0disoft/mcp-security-proxy-contracts";
 import {
+  compilePolicy,
+  fingerprintTool,
   classifyToolDescriptor,
   evaluateToolCall,
   formatAuditEventJsonLine,
   toolHasNonDenyPolicyCoverage
 } from "@0disoft/mcp-security-proxy-core";
 import {
+  verifyPolicyChange,
   formatStdioOpsEventJsonLine,
   runStdioProxy,
   type UpstreamCommand,
@@ -22,7 +39,43 @@ import type { Readable, Writable } from "node:stream";
 import type { OpsFeatureFlagController, OpsFeatureFlagControllerOptions } from "./ops-feature-flags.js";
 import type { PolicyFileReloadOptions } from "./policy-file-reloader.js";
 
-export type CommandName = "run" | "config-snippet" | "check-policy" | "inspect-tools" | "eval-call";
+import {
+  CliError,
+  readOptionalStringFlag,
+  readRequiredStringFlag,
+  readRequiredPolicy,
+  readTextFile,
+  readJson,
+  writeError,
+  writeJsonOrHuman
+} from "./cli-io.js";
+import { configSnippet } from "./config-snippet.js";
+import { runPolicyCommand } from "./policy-commands.js";
+import {
+  assertAllowedFlags,
+  createCommandRegistry,
+  helpTopic,
+  isCommandName,
+  isHelpRequest,
+  parseArgs,
+  writeHelp
+} from "./command-registry.js";
+
+export type CommandName =
+  | "run"
+  | "config-snippet"
+  | "check-policy"
+  | "inspect-tools"
+  | "eval-call"
+  | "init"
+  | "doctor"
+  | "simulate"
+  | "lint-policy"
+  | "diff-policy"
+  | "tools"
+  | "audit"
+  | "fleet"
+  | "migrate";
 
 export interface CommandContract {
   readonly name: CommandName;
@@ -31,12 +84,20 @@ export interface CommandContract {
 }
 
 export interface CliIo {
+  readonly readInputChunks?: (path: string) => Iterable<Uint8Array>;
+  readonly listAuditArchives?: (path: string, count: number) => readonly string[];
+  readonly readLogChunks?: (path: string) => Iterable<Uint8Array>;
+  readonly sameFile?: (a: string, b: string) => boolean;
+  readonly createTextFile?: (path: string, text: string) => void;
+  readonly canAppendFile?: (path: string) => boolean;
   readonly readTextFile: (path: string) => string;
   readonly stdout: (line: string) => void;
   readonly stderr: (line: string) => void;
 }
 
 export interface CliRunIo extends CliIo {
+  readonly createTerminalApproval?: (timeoutMs: number) => ApprovalHook;
+  readonly configureLogRotation?: (bytes: number, keep: number) => void;
   readonly clientInput: Readable;
   readonly mcpOutput: Writable;
   readonly appendTextFile: (path: string, text: string) => void | Promise<void>;
@@ -53,77 +114,25 @@ export interface CliResult {
   readonly exitCode: number;
 }
 
-interface ParsedArgs {
-  readonly command?: string;
-  readonly flags: Readonly<Record<string, string | true>>;
-  readonly positionals: readonly string[];
-  readonly separatorSeen: boolean;
-}
-
+export { createCommandRegistry };
 const maximumShutdownGraceMs = 2_147_483_647;
 const maximumFrameBytes = 16_777_216;
 const maximumJsonDepth = 256;
-const allowedFlagsByCommand: Readonly<Record<CommandName, ReadonlySet<string>>> = {
-  run: new Set([
-    "policy",
-    "profile",
-    "audit-log",
-    "ops-log",
-    "ops-feature-flags",
-    "shutdown-grace-ms",
-    "max-frame-bytes",
-    "max-json-depth",
-    "approval-hook",
-    "watch-policy",
-    "json",
-    "help"
-  ]),
-  "config-snippet": new Set([
-    "target",
-    "name",
-    "policy",
-    "profile",
-    "proxy-command",
-    "codex-command",
-    "gemini-command",
-    "help"
-  ]),
-  "check-policy": new Set(["policy", "json", "help"]),
-  "inspect-tools": new Set(["input", "policy", "profile", "json", "help"]),
-  "eval-call": new Set(["policy", "input", "profile", "approval-hook", "json", "help"])
-};
-
-export function createCommandRegistry(): readonly CommandContract[] {
-  return [
-    {
-      name: "run",
-      description: "run an MCP server behind the proxy",
-      forwardsToolCalls: true
-    },
-    {
-      name: "config-snippet",
-      description: "print a read-only stdio host configuration snippet",
-      forwardsToolCalls: false
-    },
-    {
-      name: "check-policy",
-      description: "validate policy syntax and contract shape",
-      forwardsToolCalls: false
-    },
-    {
-      name: "inspect-tools",
-      description: "classify tool descriptors without forwarding calls",
-      forwardsToolCalls: false
-    },
-    {
-      name: "eval-call",
-      description: "evaluate one captured tool call without forwarding it",
-      forwardsToolCalls: false
-    }
-  ];
+function isVersionRequest(argv: readonly string[]) {
+  return argv[0] === "--version" && (argv.length === 1 || (argv.length === 2 && argv[1] === "--json"));
 }
-
 export function runCli(argv: readonly string[], io: CliIo): CliResult {
+  if (isVersionRequest(argv)) {
+    io.stdout(
+      argv.length === 1
+        ? MSP_VERSION
+        : JSON.stringify({
+            version: MSP_VERSION,
+            schemas: [...new Set([...knownSchemaVersions(), ...knownSchemaVersions("msp.policy.v2"), "msp.fleet.v1"])]
+          })
+    );
+    return { exitCode: 0 };
+  }
   const parsed = parseArgs(argv);
   if (isHelpRequest(parsed)) {
     writeHelp(io, helpTopic(parsed));
@@ -137,7 +146,7 @@ export function runCli(argv: readonly string[], io: CliIo): CliResult {
   }
 
   try {
-    assertAllowedFlags(command, parsed.flags);
+    assertAllowedFlags(command, parsed);
     if (command === "run") {
       writeError(
         io,
@@ -147,6 +156,20 @@ export function runCli(argv: readonly string[], io: CliIo): CliResult {
       );
       return { exitCode: 2 };
     }
+    if (command === "migrate") {
+      if (parsed.separatorSeen) throw new CliError(2, "unexpected separator");
+      return migrateCommand(parsed.positionals, parsed.flags, io);
+    }
+    if (command === "fleet") {
+      if (parsed.separatorSeen) throw new CliError(2, "unexpected separator");
+      return fleetCommand(parsed.positionals, parsed.flags, io);
+    }
+    if (command === "audit") {
+      if (parsed.separatorSeen) throw new CliError(2, "unexpected separator");
+      return auditCommand(parsed.positionals, parsed.flags, io);
+    }
+    if (command === "tools" && !parsed.separatorSeen) return toolsCommand(parsed.positionals, parsed.flags, io);
+    if (command === "tools") throw new CliError(2, "unexpected separator");
     if (command === "config-snippet") {
       return configSnippet(parsed.flags, parsed.positionals, parsed.separatorSeen, io);
     }
@@ -156,7 +179,9 @@ export function runCli(argv: readonly string[], io: CliIo): CliResult {
     if (command === "inspect-tools") {
       return inspectTools(parsed.flags, io);
     }
-    return evalCall(parsed.flags, io);
+    if (command === "eval-call") return evalCall(parsed.flags, io);
+    if (parsed.positionals.length || parsed.separatorSeen) throw new CliError(2, "unexpected positional arguments");
+    return runPolicyCommand(command, parsed.flags, io);
   } catch (error) {
     const errorAsJson = command !== "config-snippet" && parsed.flags["json"] === true;
     if (error instanceof CliError) {
@@ -169,6 +194,7 @@ export function runCli(argv: readonly string[], io: CliIo): CliResult {
 }
 
 export async function runCliAsync(argv: readonly string[], io: CliRunIo): Promise<CliResult> {
+  if (isVersionRequest(argv)) return runCli(argv, io);
   const parsed = parseArgs(argv);
   if (isHelpRequest(parsed)) {
     writeHelp(io, helpTopic(parsed));
@@ -179,7 +205,7 @@ export async function runCliAsync(argv: readonly string[], io: CliRunIo): Promis
   }
 
   try {
-    assertAllowedFlags("run", parsed.flags);
+    assertAllowedFlags("run", parsed);
     return await runProxy(parsed.flags, parsed.positionals, parsed.separatorSeen, io);
   } catch (error) {
     if (error instanceof CliError) {
@@ -209,6 +235,12 @@ function checkPolicy(flags: Readonly<Record<string, string | true>>, io: CliIo):
   }
 
   const policy = validation.value;
+  if (flags.cases !== undefined)
+    return verifyCases("check-policy", flags, io, [
+      { policy, profileId: readOptionalStringFlag(flags, "profile") ?? "default" }
+    ]);
+  if (flags.profile !== undefined || flags["require-coverage"] || flags.jsonl || flags.summary)
+    throw new CliError(2, "verification options require --cases");
   writeJsonOrHuman(
     io,
     flags,
@@ -222,7 +254,7 @@ function checkPolicy(flags: Readonly<Record<string, string | true>>, io: CliIo):
           rules: profile.rules.length,
           auditFailure: profile.audit.onFailure
         })),
-        schemas: knownSchemaVersions()
+        schemas: knownSchemaVersions(policy.schemaVersion)
       }
     },
     `policy ok: ${policy.profiles.length} profile(s), ${policy.profiles.reduce((sum, item) => sum + item.rules.length, 0)} rule(s)`
@@ -232,7 +264,13 @@ function checkPolicy(flags: Readonly<Record<string, string | true>>, io: CliIo):
 
 function inspectTools(flags: Readonly<Record<string, string | true>>, io: CliIo): CliResult {
   const inputPath = readRequiredStringFlag(flags, "input");
-  const captureValidation = validateToolListCapture(readJson(io, inputPath, 2));
+  let capture = inputFile(io, inputPath);
+  if (capture && typeof capture === "object" && ("pages" in capture || "jsonrpc" in capture)) {
+    const parsed = validateDiscoveryCapture(capture);
+    if (!parsed.ok) throw new CliError(2, parsed.errors.join(", "));
+    capture = { tools: parsed.value.flatMap((p) => p.response.result.tools) };
+  }
+  const captureValidation = validateToolListCapture(capture);
   if (!captureValidation.ok) {
     writeJsonOrHuman(
       io,
@@ -250,8 +288,20 @@ function inspectTools(flags: Readonly<Record<string, string | true>>, io: CliIo)
   const policy = readOptionalPolicy(flags, io);
   const profileId = readOptionalStringFlag(flags, "profile") ?? "default";
   const profile = policy?.profiles.find((item) => item.id === profileId);
-  const tools = captureValidation.value.tools.map((tool) => {
-    const classified = classifyToolDescriptor(tool);
+  const indexed = policy ? compilePolicy(policy) : undefined;
+  const compiled = policy?.schemaVersion === "msp.policy.v2" ? indexed : undefined;
+  if (compiled && !profile) throw new CliError(3, "profile not found");
+  const descriptors =
+    capture && typeof capture === "object" && "tools" in capture && Array.isArray(capture.tools) ? capture.tools : [];
+  const names = new Set<string>(),
+    duplicates = new Set<string>();
+  for (const { name } of captureValidation.value.tools) {
+    if (names.has(name)) duplicates.add(name);
+    names.add(name);
+  }
+  const tools = captureValidation.value.tools.map((tool, index) => {
+    const explicitCapabilities = indexed?.toolSettings(profileId, tool.name)?.explicitCapabilities ?? [];
+    const classified = classifyToolDescriptor({ ...tool, explicitCapabilities });
     return {
       name: classified.descriptor.name,
       capabilities: classified.descriptor.capabilities,
@@ -260,9 +310,26 @@ function inspectTools(flags: Readonly<Record<string, string | true>>, io: CliIo)
         source: item.source,
         reason: item.reason
       })),
-      policyCovered: profile
-        ? toolHasNonDenyPolicyCoverage(profile.rules, classified.descriptor.name, classified.descriptor.capabilities)
-        : false
+      ...(compiled
+        ? {
+            discovery: duplicates.has(tool.name)
+              ? { visible: false, reason: "duplicate" }
+              : compiled.evaluateDiscovery(
+                  profileId,
+                  tool.name,
+                  classified.descriptor.capabilities,
+                  fingerprintTool(descriptors[index])
+                )
+          }
+        : {
+            policyCovered: profile
+              ? toolHasNonDenyPolicyCoverage(
+                  profile.rules,
+                  classified.descriptor.name,
+                  classified.descriptor.capabilities
+                )
+              : false
+          })
     };
   });
 
@@ -289,6 +356,25 @@ function evalCall(flags: Readonly<Record<string, string | true>>, io: CliIo): Cl
 
   const policy = readRequiredPolicy(io, policyPath);
 
+  if (policy.schemaVersion === "msp.policy.v2") {
+    const sample = readCase(inputFile(io, inputPath));
+    const result = simulate(
+      policy,
+      profileId,
+      sample.tools,
+      sample.request,
+      approvalHookAvailable,
+      flags.explain === true
+    );
+    writeJsonOrHuman(
+      io,
+      flags,
+      { ok: true, command: "eval-call", profile: profileId, ...result },
+      describeReplay(result, flags.explain === true)
+    );
+    return { exitCode: 0 };
+  }
+  if (flags.explain) throw new CliError(2, "eval-call --explain requires a v2 policy");
   const callValidation = validateNormalizedToolCall(readJson(io, inputPath, 2));
   if (!callValidation.ok) {
     writeJsonOrHuman(
@@ -325,359 +411,12 @@ function evalCall(flags: Readonly<Record<string, string | true>>, io: CliIo): Cl
   return { exitCode: 0 };
 }
 
-function configSnippet(
-  flags: Readonly<Record<string, string | true>>,
-  upstreamArgv: readonly string[],
-  separatorSeen: boolean,
-  io: CliIo
-): CliResult {
-  const target = readRequiredStringFlag(flags, "target");
-  assertConfigSnippetValue("--target", target);
-  if (target !== "stdio-json" && target !== "codex-cli-json" && target !== "gemini-cli-json") {
-    throw new CliError(2, `unsupported config snippet target: ${target}`);
-  }
-  const policyPath = readRequiredStringFlag(flags, "policy");
-  const profileId = readRequiredStringFlag(flags, "profile");
-  const proxyCommand = readOptionalStringFlag(flags, "proxy-command") ?? "mcp-security-proxy";
-  const serverName = readOptionalStringFlag(flags, "name");
-  const codexCommand = readOptionalStringFlag(flags, "codex-command") ?? "codex";
-  const geminiCommand = readOptionalStringFlag(flags, "gemini-command") ?? "gemini";
-  if (target === "stdio-json" && flags["name"] !== undefined) {
-    throw new CliError(2, "--name is only supported for host-specific config targets");
-  }
-  if (target !== "codex-cli-json" && flags["codex-command"] !== undefined) {
-    throw new CliError(2, "--codex-command is only supported for --target codex-cli-json");
-  }
-  if (target !== "gemini-cli-json" && flags["gemini-command"] !== undefined) {
-    throw new CliError(2, "--gemini-command is only supported for --target gemini-cli-json");
-  }
-  if (target !== "stdio-json" && !serverName) {
-    throw new CliError(2, "missing required --name");
-  }
-  if (serverName && !/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/u.test(serverName)) {
-    throw new CliError(2, "--name must use 1..64 ASCII letters, numbers, hyphens, or underscores");
-  }
-  if (target === "gemini-cli-json" && serverName?.includes("_")) {
-    throw new CliError(2, "Gemini MCP server names must not contain underscores");
-  }
-  if (!separatorSeen) {
-    throw new CliError(2, "config-snippet requires -- before the upstream command");
-  }
-  const [upstreamCommand, ...upstreamArgs] = upstreamArgv;
-  if (!upstreamCommand) {
-    throw new CliError(2, "missing upstream command after --");
-  }
-
-  for (const [label, generatedValue] of [
-    ["--policy", policyPath],
-    ["--profile", profileId],
-    ["--proxy-command", proxyCommand],
-    ["--codex-command", codexCommand],
-    ["--gemini-command", geminiCommand],
-    ["upstream command", upstreamCommand],
-    ...upstreamArgs.map((value, index) => [`upstream argument ${index + 1}`, value])
-  ] as const) {
-    assertConfigSnippetValue(label, generatedValue);
-  }
-
-  const policy = readRequiredPolicy(io, policyPath);
-  if (!policy.profiles.some((item) => item.id === profileId)) {
-    throw new CliError(3, `profile not found: ${profileId}`);
-  }
-
-  const proxyDescriptor = {
-    command: proxyCommand,
-    args: ["run", "--policy", policyPath, "--profile", profileId, "--", upstreamCommand, ...upstreamArgs]
-  };
-  const descriptor = buildConfigSnippetDescriptor(target, serverName, proxyDescriptor, codexCommand, geminiCommand);
-  io.stdout(JSON.stringify(descriptor));
-  return { exitCode: 0 };
-}
-
-function buildConfigSnippetDescriptor(
-  target: "stdio-json" | "codex-cli-json" | "gemini-cli-json",
-  serverName: string | undefined,
-  proxyDescriptor: Readonly<{ command: string; args: readonly string[] }>,
-  codexCommand: string,
-  geminiCommand: string
-): Readonly<{ command: string; args: readonly string[] }> {
-  if (target === "stdio-json") {
-    return proxyDescriptor;
-  }
-  if (!serverName) {
-    throw new CliError(2, "missing required --name");
-  }
-  if (target === "codex-cli-json") {
-    return {
-      command: codexCommand,
-      args: ["mcp", "add", serverName, "--", proxyDescriptor.command, ...proxyDescriptor.args]
-    };
-  }
-
-  const upstreamSeparatorIndex = proxyDescriptor.args.indexOf("--");
-  if (upstreamSeparatorIndex < 0) {
-    throw new CliError(2, "Gemini config generation requires an upstream separator");
-  }
-  const geminiProxyArgs = [
-    ...proxyDescriptor.args.slice(0, upstreamSeparatorIndex),
-    "--",
-    ...proxyDescriptor.args.slice(upstreamSeparatorIndex)
-  ];
-  return {
-    command: geminiCommand,
-    args: [
-      "mcp",
-      "add",
-      "--scope",
-      "project",
-      "--transport",
-      "stdio",
-      serverName,
-      proxyDescriptor.command,
-      ...geminiProxyArgs
-    ]
-  };
-}
-
-function assertConfigSnippetValue(label: string, value: string): void {
-  for (const character of value) {
-    const codePoint = character.codePointAt(0);
-    if (codePoint !== undefined && (codePoint <= 0x1f || codePoint === 0x7f)) {
-      throw new CliError(2, `${label} must not contain control characters`);
-    }
-  }
-}
-
-function parseArgs(argv: readonly string[]): ParsedArgs {
-  let command: string | undefined;
-  const flags: Record<string, string | true> = {};
-  const positionals: string[] = [];
-  let separatorSeen = false;
-  let index = 0;
-
-  while (index < argv.length) {
-    const arg = argv[index];
-    if (!arg) {
-      index += 1;
-      continue;
-    }
-    if (!arg.startsWith("--")) {
-      command = arg;
-      index += 1;
-      break;
-    }
-    const nextIndex = readFlag(argv, index, flags);
-    index = nextIndex;
-  }
-
-  for (; index < argv.length; index += 1) {
-    const arg = argv[index];
-    if (arg === "--") {
-      separatorSeen = true;
-      positionals.push(...argv.slice(index + 1));
-      break;
-    }
-    if (!arg?.startsWith("--")) {
-      if (arg) {
-        positionals.push(arg);
-      }
-      continue;
-    }
-    index = readFlag(argv, index, flags) - 1;
-  }
-
-  return command ? { command, flags, positionals, separatorSeen } : { flags, positionals, separatorSeen };
-}
-
-function readFlag(argv: readonly string[], index: number, flags: Record<string, string | true>): number {
-  const arg = argv[index];
-  const name = arg?.slice(2);
-  if (!name) {
-    return index + 1;
-  }
-  const next = argv[index + 1];
-  if (!next || next.startsWith("--")) {
-    flags[name] = true;
-    return index + 1;
-  }
-  flags[name] = next;
-  return index + 2;
-}
-
-function assertAllowedFlags(command: CommandName, flags: Readonly<Record<string, string | true>>): void {
-  const unknown = Object.keys(flags).filter((name) => !allowedFlagsByCommand[command].has(name));
-  if (unknown.length > 0) {
-    throw new CliError(2, `unknown flag for ${command}: --${unknown[0]}`);
-  }
-}
-
-function isHelpRequest(parsed: ParsedArgs): boolean {
-  return parsed.flags["help"] === true || parsed.command === undefined || parsed.command === "help";
-}
-
-function helpTopic(parsed: ParsedArgs): CommandName | undefined {
-  const topic = parsed.command === "help" ? parsed.positionals[0] : parsed.command;
-  return topic && isCommandName(topic) ? topic : undefined;
-}
-
-function writeHelp(io: CliIo, command?: CommandName): void {
-  if (command) {
-    io.stdout(commandHelp(command));
-    return;
-  }
-  io.stdout(
-    [
-      "Usage: mcp-security-proxy <command> [options]",
-      "",
-      "Commands:",
-      ...createCommandRegistry().map((item) => `  ${item.name.padEnd(13)} ${item.description}`),
-      "",
-      "Use `mcp-security-proxy <command> --help` for command-specific options."
-    ].join("\n")
-  );
-}
-
-function commandHelp(command: CommandName): string {
-  if (command === "run") {
-    return [
-      "Usage: mcp-security-proxy run --policy <path> --profile <name> [--audit-log <path>] [options] -- <upstream> [args...]",
-      "",
-      "Options:",
-      "  --policy <path>                local policy file",
-      "  --profile <name>               policy profile to apply",
-      "  --audit-log <path>             override the profile JSON Lines audit file",
-      "  --ops-log <path>               optional JSON Lines ops metrics output file",
-      "  --ops-feature-flags <path>     hot-reload mcp.ops.metrics.enabled for --ops-log only",
-      "  --watch-policy                 atomically reload valid policy file replacements",
-      "  --shutdown-grace-ms <0..2147483647>",
-      "                                 milliseconds to wait before killing upstream after client input closes",
-      "  --max-frame-bytes <1..16777216>",
-      "                                 maximum UTF-8 bytes per JSON-RPC line, default: 1048576",
-      "  --max-json-depth <1..256>",
-      "                                 maximum parsed JSON nesting depth, default: 64",
-      "  --help                         show this help",
-      "",
-      "Stdout is reserved for MCP protocol messages after the live proxy starts."
-    ].join("\n");
-  }
-  if (command === "check-policy") {
-    return [
-      "Usage: mcp-security-proxy check-policy --policy <path> [--json]",
-      "",
-      "Options:",
-      "  --policy <path>                local policy file",
-      "  --json                         write a redacted machine-readable result",
-      "  --help                         show this help"
-    ].join("\n");
-  }
-  if (command === "config-snippet") {
-    return [
-      "Usage: mcp-security-proxy config-snippet --target <stdio-json|codex-cli-json|gemini-cli-json> [--name <server>] --policy <path> --profile <name> [options] -- <upstream> [args...]",
-      "",
-      "Options:",
-      "  --target <target>              stdio-json, codex-cli-json, or gemini-cli-json",
-      "  --name <server>                MCP server name, required for host-specific targets",
-      "  --policy <path>                local policy file referenced by the generated invocation",
-      "  --profile <name>               existing policy profile referenced by the generated invocation",
-      "  --proxy-command <path>         proxy executable, default: mcp-security-proxy",
-      "  --codex-command <path>         Codex executable, default: codex",
-      "  --gemini-command <path>        Gemini executable, default: gemini",
-      "  --help                         show this help",
-      "",
-      "This command validates but never modifies the policy or host configuration files."
-    ].join("\n");
-  }
-  if (command === "inspect-tools") {
-    return [
-      "Usage: mcp-security-proxy inspect-tools --input <path> [--policy <path>] [--profile <name>] [--json]",
-      "",
-      "Options:",
-      "  --input <path>                 captured tool-list JSON file",
-      "  --policy <path>                optional local policy file for coverage checks",
-      "  --profile <name>               policy profile to compare, default: default",
-      "  --json                         write a redacted machine-readable result",
-      "  --help                         show this help"
-    ].join("\n");
-  }
-  return [
-    "Usage: mcp-security-proxy eval-call --policy <path> --input <path> [--profile <name>] [--approval-hook] [--json]",
-    "",
-    "Options:",
-    "  --policy <path>                local policy file",
-    "  --input <path>                 captured normalized tool-call JSON file",
-    "  --profile <name>               policy profile to apply, default: default",
-    "  --approval-hook                mark approval hook availability",
-    "  --json                         write a redacted machine-readable result",
-    "  --help                         show this help"
-  ].join("\n");
-}
-
-function writeError(io: CliIo, code: number, message: string, asJson: boolean): void {
-  if (asJson) {
-    io.stdout(JSON.stringify({ ok: false, error: { code, message } }));
-    return;
-  }
-  io.stderr(message);
-}
-
-function writeJsonOrHuman(
-  io: CliIo,
-  flags: Readonly<Record<string, string | true>>,
-  value: unknown,
-  human: string
-): void {
-  if (flags["json"] === true) {
-    io.stdout(JSON.stringify(stripUndefined(value)));
-    return;
-  }
-  io.stdout(human);
-}
-
-function readJson(io: CliIo, path: string, failureExitCode: 2 | 3): unknown {
-  try {
-    return JSON.parse(readTextFile(io, path, failureExitCode)) as unknown;
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "unknown JSON read failure";
-    throw new CliError(failureExitCode, `failed to read JSON file ${path}: ${message}`);
-  }
-}
-
-function readTextFile(io: CliIo, path: string, failureExitCode: 2 | 3): string {
-  try {
-    return io.readTextFile(path);
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "unknown file read failure";
-    throw new CliError(failureExitCode, `failed to read file ${path}: ${message}`);
-  }
-}
-
-function readRequiredPolicy(io: CliIo, policyPath: string): PolicyDocument {
-  const validation = parsePolicyDocumentJson(readTextFile(io, policyPath, 3));
-  if (!validation.ok) {
-    throw new CliError(3, `policy invalid: ${validation.errors.join("; ")}`);
-  }
-  return validation.value;
-}
-
 function readOptionalPolicy(flags: Readonly<Record<string, string | true>>, io: CliIo): PolicyDocument | undefined {
   const policyPath = readOptionalStringFlag(flags, "policy");
   if (!policyPath) {
     return undefined;
   }
   return readRequiredPolicy(io, policyPath);
-}
-
-function readRequiredStringFlag(flags: Readonly<Record<string, string | true>>, name: string): string {
-  const value = readOptionalStringFlag(flags, name);
-  if (!value) {
-    throw new CliError(2, `missing required --${name}`);
-  }
-  return value;
-}
-
-function readOptionalStringFlag(flags: Readonly<Record<string, string | true>>, name: string): string | undefined {
-  const value = flags[name];
-  return typeof value === "string" ? value : undefined;
 }
 
 function readOptionalShutdownGraceMsFlag(flags: Readonly<Record<string, string | true>>): number | undefined {
@@ -724,8 +463,9 @@ async function runProxy(
   if (flags["json"] === true) {
     throw new CliError(2, "run does not support --json because stdout is reserved for MCP messages");
   }
-  const policyPath = readRequiredStringFlag(flags, "policy");
-  const profileId = readRequiredStringFlag(flags, "profile");
+  const fleet = selectFleetRun(flags, upstreamArgv, separatorSeen, io);
+  const policyPath = readRequiredStringFlag(flags, fleet ? "fleet" : "policy");
+  const profileId = fleet?.policy.profiles[0]?.id ?? readRequiredStringFlag(flags, "profile");
   const auditLogOverride = readOptionalStringFlag(flags, "audit-log");
   const opsLogPath = readOptionalStringFlag(flags, "ops-log");
   const opsFeatureFlagsPath = readOptionalStringFlag(flags, "ops-feature-flags");
@@ -751,15 +491,56 @@ async function runProxy(
   if (opsFeatureFlagsPath && !opsLogPath) {
     throw new CliError(2, "--ops-feature-flags requires --ops-log and never controls policy decisions");
   }
-  if (!separatorSeen) {
+  if (!fleet && !separatorSeen) {
     throw new CliError(2, "run requires -- before the upstream command");
   }
-  const [executable, ...argv] = upstreamArgv;
+  const [executable, ...argv] = fleet ? [fleet.command.executable, ...fleet.command.argv] : upstreamArgv;
   if (!executable) {
     throw new CliError(2, "missing upstream command after --");
   }
 
-  const policy = readRequiredPolicy(io, policyPath);
+  let policy = fleet?.policy ?? readRequiredPolicy(io, policyPath);
+  const casesPath = flags["reload-cases"] === undefined ? undefined : readRequiredStringFlag(flags, "reload-cases");
+  const restorePath =
+    flags["restore-policy"] === undefined ? undefined : readRequiredStringFlag(flags, "restore-policy");
+  const pin = flags["restore-revision"] === undefined ? undefined : readRequiredStringFlag(flags, "restore-revision");
+  if (
+    Boolean(restorePath) !== Boolean(pin) ||
+    (restorePath && (!casesPath || watchPolicy)) ||
+    (casesPath && !watchPolicy && !restorePath)
+  )
+    throw new CliError(2, "use --reload-cases with --watch-policy or with --restore-policy and --restore-revision");
+  let restoration: PolicyChange | undefined;
+  let reloadVerification: { cases: unknown } | undefined;
+  if (casesPath) {
+    if (policy.schemaVersion !== "msp.policy.v2") throw new CliError(3, "verified changes require v2");
+    const cases = inputFile(io, casesPath);
+    if (!validateVerificationSuite(cases).ok) throw new CliError(2, "invalid reload suite");
+    if (restorePath) {
+      const previous = readRequiredPolicy(io, restorePath);
+      const audit = policy.profiles.find((p) => p.id === profileId)?.audit;
+      const next = previous.profiles.find((p) => p.id === profileId)?.audit;
+      if (!audit || !next || !isDeepStrictEqual(audit, next))
+        throw new CliError(3, "restore requires the same profile and audit settings");
+      restoration = verifyPolicyChange(
+        policy,
+        {
+          policy: previous,
+          profileId,
+          limits: { maxFrameBytes: maxFrameBytes ?? 1048576, maxJsonDepth: maxJsonDepth ?? 64 }
+        },
+        cases
+      );
+      if (restoration.candidateRevision !== pin) throw new CliError(3, "restore revision mismatch");
+      if (restoration.verification !== "passed") throw new CliError(3, "restore rejected: " + restoration.verification);
+      policy = previous;
+    } else reloadVerification = { cases };
+  }
+  const auditCompletion = flags["audit-completion"] === true;
+  const measureLatency = flags["ops-latency"] === true;
+  if (auditCompletion && policy.schemaVersion !== "msp.policy.v2")
+    throw new CliError(2, "--audit-completion requires v2");
+  if (measureLatency && !opsLogPath) throw new CliError(2, "--ops-latency requires --ops-log");
   const profile = policy.profiles.find((item) => item.id === profileId);
   if (!profile) {
     throw new CliError(3, `profile not found: ${profileId}`);
@@ -771,6 +552,33 @@ async function runProxy(
     );
   }
   const auditLogPath = auditLogOverride ?? profile.audit.path;
+  const protectedFiles = [
+    policyPath,
+    ...(casesPath ? [casesPath] : []),
+    ...(restorePath ? [restorePath] : []),
+    ...(opsFeatureFlagsPath ? [opsFeatureFlagsPath] : [])
+  ];
+  const overlaps = (a: string, b: string) => resolve(a) === resolve(b) || io.sameFile?.(a, b);
+  if (
+    (opsLogPath && overlaps(opsLogPath, auditLogPath)) ||
+    protectedFiles.some((file) => overlaps(file, auditLogPath) || (opsLogPath && overlaps(file, opsLogPath)))
+  )
+    throw new CliError(2, "audit, ops and configuration files must be separate");
+  const rotateBytes = readOptionalIntegerFlag(flags, "rotate-bytes", 1, Number.MAX_SAFE_INTEGER);
+  const keep = readOptionalIntegerFlag(flags, "keep-logs", 1, 100);
+  if (rotateBytes !== undefined || keep !== undefined) {
+    if (!rotateBytes || !keep || !io.configureLogRotation)
+      throw new CliError(2, "rotation requires --rotate-bytes and --keep-logs with a supported writer");
+    io.configureLogRotation(rotateBytes, keep);
+  }
+  const approvalTimeoutMs =
+    fleet?.limits.approvalTimeoutMs ?? readOptionalIntegerFlag(flags, "approval-timeout-ms", 1, 2147483647) ?? 30000;
+  const ui = flags["approval-ui"];
+  if (ui !== undefined || flags["approval-timeout-ms"] !== undefined) {
+    if (ui !== "terminal" || !io.createTerminalApproval)
+      throw new CliError(2, "requires --approval-ui terminal with a supported host");
+  }
+  const approveToolCall = ui ? io.createTerminalApproval?.(approvalTimeoutMs) : undefined;
   const policyReloadSource = watchPolicy
     ? io.createPolicyReloadSource?.({
         policyPath,
@@ -807,6 +615,7 @@ async function runProxy(
 
   try {
     return await runStdioProxy({
+      ...fleet?.limits,
       policy,
       profileId,
       upstreamCommand: {
@@ -816,12 +625,25 @@ async function runProxy(
       clientInput: io.clientInput,
       clientOutput: io.mcpOutput,
       spawnUpstream: io.spawnUpstream,
+      ...(approveToolCall ? { approveToolCall, approvalTimeoutMs } : {}),
+      auditCompletion,
+      measureLatency,
+      ...(auditCompletion && rotateBytes === undefined
+        ? {
+            writeAuditBatch: (events) => io.appendTextFile(auditLogPath, events.map(formatAuditEventJsonLine).join(""))
+          }
+        : {}),
       writeAuditEvent: (event) => io.appendTextFile(auditLogPath, formatAuditEventJsonLine(event)),
       ...(opsLogPath
         ? {
             writeOpsEvent: (event) => {
               if (opsFeatureFlagController?.isOpsMetricsEnabled() ?? true) {
-                return io.appendTextFile(opsLogPath, formatStdioOpsEventJsonLine(event));
+                return io.appendTextFile(
+                  opsLogPath,
+                  formatStdioOpsEventJsonLine(
+                    restoration && event.event === "proxy.start" ? { ...event, change: restoration } : event
+                  )
+                );
               }
             }
           }
@@ -829,36 +651,10 @@ async function runProxy(
       ...(shutdownGraceMs !== undefined ? { shutdownGraceMs } : {}),
       ...(maxFrameBytes !== undefined ? { maxFrameBytes } : {}),
       ...(maxJsonDepth !== undefined ? { maxJsonDepth } : {}),
+      ...(reloadVerification ? { reloadVerification } : {}),
       ...(policyReloadSource ? { policyReloadSource } : {})
     });
   } finally {
     await opsFeatureFlagController?.close();
-  }
-}
-
-function isCommandName(value: string): value is CommandName {
-  return ["run", "config-snippet", "check-policy", "inspect-tools", "eval-call"].includes(value);
-}
-
-function stripUndefined(value: unknown): unknown {
-  if (Array.isArray(value)) {
-    return value.map(stripUndefined);
-  }
-  if (typeof value === "object" && value !== null) {
-    return Object.fromEntries(
-      Object.entries(value)
-        .filter(([, entryValue]) => entryValue !== undefined)
-        .map(([key, entryValue]) => [key, stripUndefined(entryValue)])
-    );
-  }
-  return value;
-}
-
-class CliError extends Error {
-  readonly exitCode: 2 | 3;
-
-  constructor(exitCode: 2 | 3, message: string) {
-    super(message);
-    this.exitCode = exitCode;
   }
 }

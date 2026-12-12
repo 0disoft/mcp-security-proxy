@@ -3865,6 +3865,31 @@ describe("proxy runtime session", () => {
     expect(session.replacePolicy(initialPolicy)).toBe(1);
   });
 
+  it("rejects a grant for a replaced tool even when discovery returns the same name", async () => {
+    const session = createProxySession({ policy: readApprovalPolicy(), profileId: "local" });
+    primeShellDiscovery(session);
+    const grant = Promise.withResolvers<{ approved: boolean }>();
+    const started = Promise.withResolvers<void>();
+    const line = JSON.stringify({
+      jsonrpc: "2.0",
+      id: "refresh",
+      method: "tools/call",
+      params: { name: "run_command", arguments: {} }
+    });
+    const pending = session.handleClientLineWithApproval(line, () => {
+      started.resolve();
+      return grant.promise;
+    });
+    await started.promise;
+    primeShellDiscovery(session);
+    grant.resolve({ approved: true });
+    const rejected = await pending;
+    expect(rejected.forwardLine).toBeUndefined();
+    expect(rejected.auditEvents.at(-1)?.decision.action).toBe("deny");
+    const fresh = await session.handleClientLineWithApproval(line, () => ({ approved: true }));
+    expect(fresh.forwardLine).toBe(line);
+  });
+
   it("aborts a pending approval before a prepared policy replacement is committed once", async () => {
     const session = createProxySession({
       policy: readApprovalPolicy(),

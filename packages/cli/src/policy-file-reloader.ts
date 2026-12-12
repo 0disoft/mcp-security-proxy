@@ -1,3 +1,4 @@
+import { fingerprintPolicy } from "@0disoft/mcp-security-proxy-core";
 import { createHash } from "node:crypto";
 import { watch, type FSWatcher } from "node:fs";
 import { basename, dirname, resolve } from "node:path";
@@ -33,6 +34,14 @@ export function createPolicyFileReloadSource(
   const initialAudit = initialProfile.audit;
   let lastAttemptFingerprint = fingerprintPolicy(options.initialPolicy);
 
+  const reportResult = (update: PolicyReloadUpdate): void => {
+    try {
+      options.onResult?.(update);
+    } catch {
+      // Diagnostics are advisory and cannot change policy state or watcher lifetime.
+    }
+  };
+
   return {
     subscribe(listener) {
       let closed = false;
@@ -41,21 +50,25 @@ export function createPolicyFileReloadSource(
       let readFailureReported = false;
       let watchFailureReported = false;
 
-      const reportResult = (update: PolicyReloadUpdate): void => {
-        try {
-          options.onResult?.(update);
-        } catch {
-          // Diagnostics are advisory and cannot change policy state or watcher lifetime.
-        }
-      };
       const emit = async (update: PolicyReloadUpdate): Promise<void> => {
         if (closed) {
           return;
         }
         try {
-          await listener(update);
+          let result = update;
+          await listener(
+            update.status === "rejected"
+              ? update
+              : {
+                  ...update,
+                  onOutcome(event) {
+                    if (event.event === "policy.reload_rejected")
+                      result = { status: "rejected", reasonCode: event.reasonCode };
+                  }
+                }
+          );
           if (!closed) {
-            reportResult(update);
+            reportResult(result);
           }
         } catch {
           if (!closed) {
@@ -157,26 +170,6 @@ export function createPolicyFileReloadSource(
       };
     }
   };
-}
-
-function fingerprintPolicy(policy: PolicyDocument): string {
-  return createHash("sha256")
-    .update(JSON.stringify(canonicalizeJson(policy)))
-    .digest("hex");
-}
-
-function canonicalizeJson(value: unknown): unknown {
-  if (Array.isArray(value)) {
-    return value.map((item) => canonicalizeJson(item));
-  }
-  if (value !== null && typeof value === "object") {
-    return Object.fromEntries(
-      Object.entries(value)
-        .sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0))
-        .map(([key, item]) => [key, canonicalizeJson(item)])
-    );
-  }
-  return value;
 }
 
 function sameFilename(left: string, right: string): boolean {

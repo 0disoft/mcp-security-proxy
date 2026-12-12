@@ -52,3 +52,31 @@ Current critical journeys:
 - Remaining operational risk: no hosted health endpoint, dashboards, tracing, or alerting exists;
   local JSONL lifecycle metrics are acceptable for local stdio MVP but not sufficient for future
   hosted or HTTP transport modes.
+
+## Optional telemetry in 1.7
+
+Upgrade readers before enabling `--audit-completion` or `--ops-latency`. Monitor disk usage
+and retention because a completed invocation can now add a second copy of decision metadata.
+Use `audit trace --archives 4` with the active input path and invocation ID to check recent
+segments. Missing evidence may reflect retention or an interrupted session. For rollback,
+remove the flags and start fresh log paths before switching readers. Preserve the old files.
+
+With `--ops-log <path> --ops-latency`, `metrics.latency` contains session counts for synchronous
+frame evaluation (`evaluation`), approval wait (`approval`), audit groups (`audit`) and outbound
+sends (`transport`). Each observation increments one bin with inclusive upper limits of
+1, 5, 10, 50, 100, 500, 1000 and 5000 ms, followed by overflow. Compare deltas between snapshots.
+Stage counts differ and concurrent waits can overlap.
+
+## Verified rollout in 1.8
+
+Keep a separate reviewed copy of each active policy and its full revision. Use a fixed
+suite from an independent location and restart the watcher to change it. Verification
+runs synchronously in the session queue, so limit live suites to representative cases.
+Resolve rejected files on disk before restarting. The watcher retains the last successful
+snapshot in memory only.
+
+Run `fleet plan` before choosing stages. Apply one canary with the embedded supervisor,
+inspect its result and operational metrics, then submit the remaining stages. Reconcile
+partial success per server. There is no global rollback or cross-process coordinator.
+For a reversal, submit the prior reviewed manifest with its suites. An observed expansion
+will still block recovery.

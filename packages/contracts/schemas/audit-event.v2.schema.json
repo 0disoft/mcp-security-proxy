@@ -1,0 +1,211 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://0disoft.github.io/mcp-security-proxy/schemas/audit-event.v2.schema.json",
+  "title": "MCP Security Proxy Audit Event v2",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "kind",
+    "profileId",
+    "decision",
+    "redaction",
+    "serverId",
+    "policyRevision"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "msp.audit-event.v2"
+    },
+    "kind": {
+      "enum": [
+        "method-denied",
+        "discovery-filtered",
+        "call-decision",
+        "error",
+        "call-completed"
+      ]
+    },
+    "profileId": {
+      "type": "string"
+    },
+    "toolName": {
+      "type": "string"
+    },
+    "method": {
+      "type": "string"
+    },
+    "decision": {
+      "oneOf": [
+        {
+          "$ref": "decision.v1.schema.json"
+        },
+        {
+          "$ref": "decision.v2.schema.json"
+        }
+      ]
+    },
+    "redaction": {
+      "type": "object",
+      "required": [
+        "applied",
+        "counts"
+      ],
+      "properties": {
+        "applied": {
+          "type": "boolean"
+        },
+        "counts": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "correlation": {
+      "$ref": "#/$defs/correlation"
+    },
+    "serverId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "policyRevision": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "completion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "durationMs",
+        "approvalWaitMs"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "forwarded",
+            "redacted",
+            "denied",
+            "invalid_format",
+            "call_denied",
+            "upstream_error",
+            "tool_error"
+          ]
+        },
+        "durationMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        "approvalWaitMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        }
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "correlation": {
+      "type": "object",
+      "required": [
+        "correlationVersion",
+        "sessionId",
+        "sequence",
+        "direction",
+        "transport",
+        "transportEventId",
+        "jsonRpcIdType",
+        "discoveryGeneration"
+      ],
+      "properties": {
+        "correlationVersion": {
+          "const": "msp.audit-correlation.v2"
+        },
+        "sessionId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "direction": {
+          "enum": [
+            "client_to_upstream",
+            "upstream_to_client",
+            "server_origin",
+            "runtime"
+          ]
+        },
+        "transport": {
+          "const": "stdio"
+        },
+        "transportEventId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "jsonRpcIdHash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "jsonRpcIdType": {
+          "enum": [
+            "string",
+            "number",
+            "null",
+            "absent"
+          ]
+        },
+        "method": {
+          "type": "string",
+          "minLength": 1
+        },
+        "matchedRequestMethod": {
+          "type": "string",
+          "minLength": 1
+        },
+        "discoveryGeneration": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "pendingAgeMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        "durationMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "if": {
+    "properties": {
+      "kind": {
+        "const": "call-completed"
+      }
+    }
+  },
+  "then": {
+    "required": [
+      "completion"
+    ],
+    "properties": {
+      "decision": {
+        "$ref": "decision.v2.schema.json"
+      }
+    }
+  },
+  "else": {
+    "properties": {
+      "completion": false
+    }
+  }
+}

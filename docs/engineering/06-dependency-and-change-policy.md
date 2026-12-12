@@ -35,9 +35,9 @@ Any exception must be documented before release.
 - `typescript`: dev dependency, Apache-2.0.
 - `@types/node`: dev dependency, MIT.
 - `vitest`: dev dependency, MIT.
-- `prettier@3.9.5`: pinned dev dependency, MIT, used only for deterministic local and CI formatting
+- `prettier@3.10.2`: pinned dev dependency, MIT, used only for deterministic local and CI formatting
   checks. It is not included in published package runtime dependencies or artifacts.
-- `oxlint@1.74.0`: pinned dev dependency, MIT, used only for correctness and suspicious-rule linting
+- `oxlint@1.97.0`: pinned dev dependency, MIT, used only for correctness and suspicious-rule linting
   of TypeScript and JavaScript. Its platform binary is development-only and is not included in
   published package runtime dependencies or artifacts.
 - MCP SDK packages: prohibited in workspace manifests. Exact SDK versions may exist only in ignored
@@ -54,17 +54,17 @@ Any exception must be documented before release.
   or published package dependency.
 - `@microsoft/api-extractor`: pinned dev dependency, MIT, used only to generate and verify tracked
   public API reports. It is not included in published package runtime dependencies or artifacts.
-- `minimatch@10.2.3`: transitive dev dependency through `@microsoft/api-extractor`,
+- `minimatch@11.0.12`: transitive dev dependency through `@microsoft/api-extractor`,
   BlueOak-1.0.0, reviewed as acceptable for local and CI API-report generation. Re-review before
   release if it enters runtime dependencies or distributed artifacts.
 - `lightningcss` and `lightningcss-win32-x64-msvc`: transitive dev dependencies through the test
   toolchain, MPL-2.0, reviewed as acceptable for local development tooling. Re-review before release
   if these enter runtime or distributed artifacts.
-- `fast-uri@3.1.5`: transitive dev dependency through Ajv, pinned by workspace override to close
+- `fast-uri@3.1.9`: transitive dev dependency through Ajv, pinned by workspace override to close
   GHSA-v2hh-gcrm-f6hx and GHSA-7p8r-x3mc-p8w7 without crossing the package's major-version boundary.
-- `postcss@8.5.26`: transitive dev dependency through Vitest and Vite, pinned by workspace override
+- `postcss@8.5.34`: transitive dev dependency through Vitest and Vite, pinned by workspace override
   above the fixed versions for GHSA-r28c-9q8g-f849 and GHSA-fxqj-rqcc-2cmp.
-- `brace-expansion@5.0.9`: transitive dev dependency through API Extractor and minimatch, pinned by
+- `brace-expansion@5.1.4`: transitive dev dependency through API Extractor and minimatch, pinned by
   workspace override to close GHSA-mh99-v99m-4gvg and GHSA-rgw5-rvv9-x895.
 - The automated license report scans installed external package manifests under `node_modules/.pnpm`
   and fails on missing, unknown, or denied license metadata.

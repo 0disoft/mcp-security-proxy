@@ -1,0 +1,86 @@
+{
+  "captures": {
+    "files": {
+      "pages": [
+        {
+          "result": {
+            "tools": [
+              {
+                "name": "read_file"
+              }
+            ],
+            "nextCursor": "second"
+          }
+        },
+        {
+          "cursor": "second",
+          "result": {
+            "tools": [
+              {
+                "name": "copy_file"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "cases": [
+    {
+      "id": "copy",
+      "serverId": "files",
+      "tools": {
+        "capture": "files"
+      },
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "tools/call",
+        "params": {
+          "name": "copy_file",
+          "arguments": {
+            "source": "workspace/input/a.txt",
+            "destination": "workspace/output/b.txt"
+          }
+        }
+      },
+      "expect": {
+        "visible": true,
+        "action": "approval_required",
+        "approvals": [
+          "destination"
+        ],
+        "rules": [
+          "read-input",
+          "write-output"
+        ]
+      }
+    },
+    {
+      "id": "reversed",
+      "serverId": "files",
+      "tools": {
+        "capture": "files"
+      },
+      "request": {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "tools/call",
+        "params": {
+          "name": "copy_file",
+          "arguments": {
+            "source": "workspace/output/b.txt",
+            "destination": "workspace/input/a.txt"
+          }
+        }
+      },
+      "expect": {
+        "visible": true,
+        "action": "deny",
+        "codes": [
+          "policy.default_deny"
+        ]
+      }
+    }
+  ]
+}

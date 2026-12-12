@@ -1,9 +1,10 @@
-import type { PolicyDecision } from "./decision.js";
+import type { PolicyDecision, InvocationDecision } from "./decision.js";
 
 export const AUDIT_EVENT_SCHEMA_VERSION = "msp.audit-event.v1" as const;
 export const AUDIT_EVENT_KINDS = ["method-denied", "discovery-filtered", "call-decision", "error"] as const;
 
-export type AuditEventSchemaVersion = typeof AUDIT_EVENT_SCHEMA_VERSION;
+export const AUDIT_EVENT_V2 = "msp.audit-event.v2" as const;
+export type AuditEventSchemaVersion = typeof AUDIT_EVENT_SCHEMA_VERSION | typeof AUDIT_EVENT_V2;
 export type AuditEventKind = (typeof AUDIT_EVENT_KINDS)[number];
 export const AUDIT_CORRELATION_VERSION = "msp.audit-correlation.v2" as const;
 export const AUDIT_DIRECTIONS = ["client_to_upstream", "upstream_to_client", "server_origin", "runtime"] as const;
@@ -30,8 +31,35 @@ export interface RedactionSummary {
   readonly counts: Readonly<Record<string, number>>;
 }
 
-export interface AuditEvent {
-  readonly schemaVersion: AuditEventSchemaVersion;
+export const CALL_COMPLETION_STATUSES = [
+  "forwarded",
+  "redacted",
+  "denied",
+  "invalid_format",
+  "call_denied",
+  "upstream_error",
+  "tool_error"
+] as const;
+export interface CallCompletion {
+  readonly status: (typeof CALL_COMPLETION_STATUSES)[number];
+  readonly durationMs: number;
+  readonly approvalWaitMs: number;
+}
+export type AuditEvent =
+  | (Omit<AuditFields, "kind" | "decision"> & {
+      readonly kind: "call-completed";
+      readonly completion: CallCompletion;
+      readonly schemaVersion: typeof AUDIT_EVENT_V2;
+      readonly serverId: string;
+      readonly policyRevision: string;
+      readonly decision: InvocationDecision;
+    })
+  | (AuditFields &
+      (
+        | { readonly schemaVersion: typeof AUDIT_EVENT_SCHEMA_VERSION }
+        | { readonly schemaVersion: typeof AUDIT_EVENT_V2; readonly serverId: string; readonly policyRevision: string }
+      ));
+export interface AuditFields {
   readonly kind: AuditEventKind;
   readonly profileId: string;
   readonly toolName?: string;

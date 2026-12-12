@@ -92,6 +92,53 @@ transport remain outside the implemented boundary.
   server. These exact rows are evidence only for their recorded scenarios, not arbitrary MCP
   compatibility.
 
+## Development scope for 1.1
+
+The development build adds case-based policy comparison, invocation trace and indexed
+role evaluation on the 1.0 contracts. See [acceptance criteria](02-spec.md) and the
+[command contract](../cli/command-contract.md). Release gates remain independent.
+
+## Development scope for 1.2
+
+Verification suites add per-server expectations, optional coverage and expansion checks
+and a reusable runtime replay API. See the [CLI examples](../cli/README.md#verify-a-policy-or-fleet-offline).
+
+## Development scope for 1.3
+
+Share offline verification between embedded hosts and the CLI. Index explicit
+capabilities during compilation and reuse the same policy revision algorithm
+during reload. Keep session state changes separate from frame decisions.
+
+## Development scope for 1.4
+
+Replay ordered discovery pages through the local session, reuse named captures across
+verification cases and support sequential JSONL verification with optional summary output.
+
+## Development scope for 1.5
+
+Explain offline v2 decisions by role, identify unreachable policy rules before deployment,
+compare permissions by binding and publication, and bootstrap closed policies from captures.
+
+## Development scope for 1.6
+
+Add v2 JSON field filtering, offline verification of synthetic responses and reuse
+of the checked JSON serialization for result forwarding.
+
+## Development scope for 1.7
+
+Share approval context across terminal and host integrations, trace v2 outcomes across
+rotation and separate session latency by stage. Keep additional recording opt-in.
+
+## Development scope for 1.8
+
+Connect v2 verification to watched policy replacement, plan fleet changes offline and stage
+verified updates in an embedded supervisor. Support recovery from a revision-pinned file.
+
+## Development scope for 1.9
+
+Align source CLI and SDK version reporting with candidate packaging, exercise host
+registration through removal and measure mixed Fleet workloads over repeated reloads.
+
 ## Alpha Exit Criteria
 
 Moving from `0.2.x-alpha` to `0.3.0-beta` requires all of the following on the exact candidate commit:

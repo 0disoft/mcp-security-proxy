@@ -1,3 +1,4 @@
+import { exerciseRegistration } from "./lib/host-lifecycle.mjs";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
@@ -148,6 +149,27 @@ async function runFixture(cwd) {
   assertApprovalPolicy(extensionManifest, extensionPolicy);
   const approval = await evaluateApprovalPolicy(cwd);
 
+  // Project settings are readable only in a trusted project. Scope this to the disposable fixture.
+  const invoke = (...args) =>
+    runCommand(process.execPath, [geminiEntry, ...args], workingDirectory, {
+      ...isolatedEnvironment,
+      GEMINI_CLI_TRUST_WORKSPACE: "true"
+    });
+  const registered = () => JSON.parse(readFileSync(settingsPath, "utf8")).mcpServers?.[serverName];
+  await exerciseRegistration({
+    cwd: workingDirectory,
+    root: repoRoot,
+    target: "gemini-cli-json",
+    serverName,
+    register(args) {
+      invoke(...args);
+      return registered();
+    },
+    remove() {
+      invoke("mcp", "remove", "--scope", "project", serverName);
+      if (registered()) throw Error("Gemini registration remained");
+    }
+  });
   return {
     schemaVersion: "msp.host-config-fixture.v1",
     target: "gemini-cli-config",

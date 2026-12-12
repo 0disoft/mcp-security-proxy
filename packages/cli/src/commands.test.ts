@@ -1239,3 +1239,88 @@ function readTextLines(chunks: readonly string[]): readonly string[] {
 function nextTick(): Promise<void> {
   return new Promise((resolve) => setImmediate(resolve));
 }
+
+it("checks restore pins and replay expectations before spawning", async () => {
+  const file = "fixtures/policies/roles-v2.json";
+  const { fingerprintPolicy } = await import("@0disoft/mcp-security-proxy-core");
+  const pin = fingerprintPolicy(JSON.parse(readFileSync(resolve(repoRoot, file), "utf8")));
+  const restore = (revision: string, suite = "verify-copy") =>
+    invokeAsync([
+      "run",
+      "--policy",
+      file,
+      "--profile",
+      "local",
+      "--ops-log",
+      "ops.jsonl",
+      "--restore-policy",
+      file,
+      "--restore-revision",
+      revision,
+      "--reload-cases",
+      "fixtures/mcp/" + suite + ".json",
+      "--",
+      "node"
+    ]);
+  for (const rejected of [await restore("a".repeat(64)), await restore(pin, "verify-fleet")]) {
+    expect((await rejected.result).exitCode).toBe(3);
+    expect(rejected.spawned).toBe(false);
+  }
+  const ok = await restore(pin);
+  ok.clientInput.end();
+  ok.upstream.stdout.end();
+  expect((await ok.result).exitCode).toBe(0);
+  expect(JSON.parse(ok.opsLines()[0]!)).toMatchObject({
+    event: "proxy.start",
+    change: { previousRevision: pin, candidateRevision: pin, verification: "passed" }
+  });
+});
+
+it("checks watched snapshots against the last successful revision and rejects expansions even after a mismatch", async () => {
+  const source = new FakePolicyReloadSource();
+  const path = "fixtures/policies/roles-v2.json";
+  const out = await invokeAsync(
+    [
+      "run",
+      "--policy",
+      path,
+      "--profile",
+      "local",
+      "--ops-log",
+      "ops.jsonl",
+      "--watch-policy",
+      "--reload-cases",
+      "fixtures/mcp/verify-copy.json",
+      "--",
+      "fixture-server"
+    ],
+    { policyReloadSource: source }
+  );
+  await nextTick();
+  const policy = JSON.parse(readFileSync(resolve(repoRoot, path), "utf8"));
+  const rule = policy.profiles[0].rules[1];
+  rule.id = "rename";
+  await source.emit({ status: "accepted", policy });
+  rule.id = "write-output";
+  rule.action = "allow";
+  await source.emit({ status: "accepted", policy });
+  rule.action = "approval_required";
+  rule.paths.allowedRoots.push("workspace/other");
+  const pending = source.emit({ status: "accepted", policy });
+  rule.action = "allow";
+  await pending;
+  out.clientInput.end();
+  out.upstream.stdout.end();
+  expect((await out.result).exitCode).toBe(0);
+  const events = out
+    .opsLines()
+    .map((l) => JSON.parse(l))
+    .filter((e) => e.kind === "policy");
+  expect(events).toMatchObject([
+    { reasonCode: "verification_failed" },
+    { reasonCode: "access_expanded" },
+    { event: "policy.reload_applied", revision: 1, change: { verification: "passed" } }
+  ]);
+  expect(new Set(events.map((e) => e.change.previousRevision)).size).toBe(1);
+  expect(JSON.stringify(events)).not.toContain("workspace/");
+});

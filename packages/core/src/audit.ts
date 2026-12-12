@@ -19,7 +19,13 @@ export interface CreateAuditEventOptions {
 
 export function createAuditEvent(options: CreateAuditEventOptions): AuditEvent {
   return {
-    schemaVersion: AUDIT_EVENT_SCHEMA_VERSION,
+    ...(options.decision.schemaVersion === "msp.decision.v2"
+      ? {
+          schemaVersion: "msp.audit-event.v2" as const,
+          serverId: options.decision.serverId,
+          policyRevision: options.decision.policyRevision
+        }
+      : { schemaVersion: AUDIT_EVENT_SCHEMA_VERSION }),
     kind: options.kind,
     profileId: options.profileId,
     ...(options.toolName ? { toolName: options.toolName } : {}),

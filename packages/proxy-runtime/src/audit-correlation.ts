@@ -35,6 +35,10 @@ export class AuditCorrelator {
   private transportEventSequence = 0;
   private discoveryGeneration = 0;
 
+  dispose(): void {
+    this.frames.disable();
+  }
+
   runFrame<T>(direction: AuditDirection, callback: () => T): T {
     return this.frames.run(
       {

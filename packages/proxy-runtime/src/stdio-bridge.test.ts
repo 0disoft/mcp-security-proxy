@@ -9,7 +9,7 @@ import {
   type PolicyReloadUpdate,
   type UpstreamProcess
 } from "./stdio-bridge.js";
-import type { ApprovalHook } from "./session.js";
+import { resolveRequirements, type ApprovalHook } from "./session.js";
 
 const repoRoot = resolve(import.meta.dirname, "../../..");
 
@@ -292,6 +292,60 @@ describe("stdio proxy bridge", () => {
     expect(harness.opsEvents.at(-1)?.event).toBe("proxy.stop");
   });
 
+  it("routes independent requests and replies while reserving approval IDs and bounding prompts", async () => {
+    const h = createHarness();
+    const prompts = Array.from({ length: 16 }, () => Promise.withResolvers<{ approved: boolean }>());
+    let count = 0;
+    const run = runHarness(h, { policy: readApprovalPolicy(), approveToolCall: () => prompts[count++]!.promise });
+    await discoverShell(h);
+    for (let id = 0; id <= 16; id++) h.clientInput.write(shellCall(id));
+    h.clientInput.write('{"jsonrpc":"2.0","id":0,"method":"ping"}\n{"jsonrpc":"2.0","id":99,"method":"ping"}\n');
+    const ids = () => readLines(h.upstreamInputCapture).map((line) => JSON.parse(line).id);
+    await waitForCondition(() => ids().includes(99), 1000);
+    expect(count).toBe(16);
+    expect(ids()).toEqual(["list", 99]);
+    h.upstream.stdout.write('{"jsonrpc":"2.0","id":99,"result":{}}\n');
+    await waitForCondition(() => readLines(h.clientOutputCapture).length === 4, 1000);
+    expect(
+      readLines(h.clientOutputCapture)
+        .slice(1)
+        .map((line) => JSON.parse(line).id)
+    ).toEqual([16, 0, 99]);
+    prompts[1]!.resolve({ approved: true });
+    await waitForCondition(() => ids().includes(1), 1000);
+    prompts[0]!.resolve({ approved: true });
+    await waitForCondition(() => ids().includes(0), 1000);
+    expect(ids()).toEqual(["list", 99, 1, 0]);
+    h.clientInput.end();
+    await waitForCondition(() => h.upstream.stdin.writableEnded, 1000);
+    h.upstream.stdout.end();
+    h.upstream.stderr.end();
+    expect((await run).exitCode).toBe(0);
+    expect(ids()).toEqual(["list", 99, 1, 0]);
+  });
+
+  it("keeps a granted call behind its audit write and stops on background audit failure", async () => {
+    const h = createHarness();
+    const gate = Promise.withResolvers<void>();
+    const writing = Promise.withResolvers<void>();
+    const run = runHarness(h, {
+      policy: readApprovalPolicy(),
+      approveToolCall: () => ({ approved: true }),
+      beforeAuditWrite(event) {
+        if (event.decision.evidence.some((e) => e.code === "policy.approval_granted")) {
+          writing.resolve();
+          return gate.promise;
+        }
+      }
+    });
+    await discoverShell(h);
+    h.clientInput.write(shellCall(1));
+    await writing.promise;
+    expect(readLines(h.upstreamInputCapture)).toHaveLength(1);
+    gate.reject(new Error("write failed"));
+    expect((await run).exitCode).toBe(5);
+    expect(readLines(h.upstreamInputCapture)).toHaveLength(1);
+  });
   it("aborts a pending approval before queuing the validated policy swap", async () => {
     const harness = createHarness();
     const policyReloadSource = new FakePolicyReloadSource();
@@ -977,12 +1031,18 @@ function runHarness(
     readonly approvalTimeoutMs?: number;
     readonly maxFrameBytes?: number;
     readonly policyReloadSource?: PolicyReloadSource;
+    readonly auditCompletion?: boolean;
+    readonly measureLatency?: boolean;
+    readonly writeAuditBatch?: (events: readonly AuditEvent[]) => Promise<void>;
     readonly beforeAuditWrite?: (event: AuditEvent) => void | Promise<void>;
     readonly onSpawn?: (context: import("./stdio-bridge.js").UpstreamSpawnContext) => void;
   } = {}
 ): Promise<{ readonly exitCode: number }> {
   return runStdioProxy({
     policy: options.policy ?? readPolicy(options.auditOnFailure),
+    auditCompletion: options.auditCompletion === true,
+    measureLatency: options.measureLatency === true,
+    ...(options.writeAuditBatch ? { writeAuditBatch: options.writeAuditBatch } : {}),
     profileId: "local",
     upstreamCommand: {
       executable: "fixture",
@@ -1174,3 +1234,76 @@ function readLines(chunks: readonly Buffer[]): readonly string[] {
     .split("\n")
     .filter((line) => line.length > 0);
 }
+
+async function discoverShell(h: ReturnType<typeof createHarness>) {
+  h.clientInput.write('{"jsonrpc":"2.0","id":"list","method":"tools/list"}\n');
+  await waitForCondition(() => readLines(h.upstreamInputCapture).length === 1, 1000);
+  h.upstream.stdout.write('{"jsonrpc":"2.0","id":"list","result":{"tools":[{"name":"run_command"}]}}\n');
+  await waitForCondition(() => readLines(h.clientOutputCapture).length === 1, 1000);
+}
+function shellCall(id: number) {
+  return (
+    JSON.stringify({
+      jsonrpc: "2.0",
+      id,
+      method: "tools/call",
+      params: { name: "run_command", arguments: { command: "git", args: ["status"] } }
+    }) + "\n"
+  );
+}
+
+it.each([false, true])("awaits ordered result batches before send, failure=%s", async (fail) => {
+  const h = createHarness();
+  const policy = JSON.parse(readFileSync(resolve(repoRoot, "fixtures/policies/results-v2.json"), "utf8"));
+  const sample = JSON.parse(readFileSync(resolve(repoRoot, "fixtures/mcp/copy-case-v2.json"), "utf8"));
+  const gate = Promise.withResolvers<void>();
+  const batch: AuditEvent[] = [];
+  const run = runHarness(h, {
+    policy,
+    auditCompletion: true,
+    measureLatency: true,
+    approveToolCall: (r) => resolveRequirements(r, true),
+    writeAuditBatch(events) {
+      batch.push(...events);
+      return gate.promise;
+    }
+  });
+  h.clientInput.write('{"jsonrpc":"2.0","id":1,"method":"tools/list"}\n');
+  await waitForCondition(() => readLines(h.upstreamInputCapture).length === 1, 1000);
+  h.upstream.stdout.write(JSON.stringify({ jsonrpc: "2.0", id: 1, result: sample.tools }) + "\n");
+  await waitForCondition(() => readLines(h.clientOutputCapture).length === 1, 1000);
+  h.clientInput.write(JSON.stringify(sample.request) + "\n");
+  await waitForCondition(() => readLines(h.upstreamInputCapture).length === 2, 1000);
+  h.upstream.stdout.write(
+    JSON.stringify({
+      jsonrpc: "2.0",
+      id: 2,
+      result: { content: [], structuredContent: { summary: { owner: "hidden" } } }
+    }) + "\n"
+  );
+  await waitForCondition(() => batch.length === 2, 1000);
+  expect(batch.map((e) => e.kind)).toEqual(["call-decision", "call-completed"]);
+  expect(batch[1]).toMatchObject({ completion: { status: "redacted" } });
+  expect(readLines(h.clientOutputCapture)).toHaveLength(1);
+  if (fail) gate.reject(new Error("batch failed"));
+  else {
+    gate.resolve();
+    await waitForCondition(() => readLines(h.clientOutputCapture).length === 2, 1000);
+    h.clientInput.end();
+    await waitForCondition(() => h.upstream.stdin.writableEnded, 1000);
+    h.upstream.stdout.end();
+    h.upstream.stderr.end();
+  }
+  expect((await run).exitCode).toBe(fail ? 5 : 0);
+  expect(readLines(h.clientOutputCapture)).toHaveLength(fail ? 1 : 2);
+  const metrics = h.opsEvents.at(-1)!.metrics;
+  expect(metrics.auditWriteFailures).toBe(fail ? 1 : 0);
+  expect(metrics.auditEventsWritten).toBe(h.auditEvents.length + (fail ? 0 : 2));
+  const bins = metrics.latency!;
+  for (const values of Object.values(bins)) expect(values).toHaveLength(9);
+  expect(bins.evaluation.reduce((a, b) => a + b)).toBe(4);
+  expect(bins.approval.reduce((a, b) => a + b)).toBe(1);
+  expect(bins.transport.reduce((a, b) => a + b)).toBe(fail ? 3 : 4);
+  expect(bins.audit.reduce((a, b) => a + b)).toBe(h.auditEvents.length + 1);
+  expect(h.opsEvents[0]!.metrics.latency!.evaluation).toEqual(Array(9).fill(0));
+});

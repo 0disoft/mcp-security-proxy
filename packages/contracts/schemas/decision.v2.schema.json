@@ -1,0 +1,207 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://0disoft.github.io/mcp-security-proxy/schemas/decision.v2.schema.json",
+  "title": "MCP Security Proxy Decision v2",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "action",
+    "evidence",
+    "invocationId",
+    "profileId",
+    "serverId",
+    "policyRevision",
+    "descriptorHash",
+    "discoveryGeneration",
+    "evaluations"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "msp.decision.v2"
+    },
+    "action": {
+      "enum": [
+        "allow",
+        "deny",
+        "approval_required"
+      ]
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "code",
+          "reason"
+        ],
+        "properties": {
+          "code": {
+            "enum": [
+              "jsonrpc.invalid",
+              "jsonrpc.frame_too_large",
+              "jsonrpc.too_deep",
+              "jsonrpc.unmatched_response",
+              "jsonrpc.request_extra_fields_redacted",
+              "jsonrpc.response_extra_fields_redacted",
+              "jsonrpc.upstream_error_data_redacted",
+              "jsonrpc.upstream_error_message_redacted",
+              "jsonrpc.upstream_error_redacted",
+              "method.supported",
+              "method.unsupported",
+              "method.server_origin_disallowed",
+              "method.server_origin_ping_params",
+              "tool.not_visible",
+              "discovery.filtered",
+              "tool.definition_changed",
+              "tool.arguments_invalid",
+              "tool.result_denied",
+              "tool.result_redacted",
+              "policy.profile_not_found",
+              "policy.default_deny",
+              "policy.rule_allow",
+              "policy.rule_deny",
+              "policy.rule_approval_required",
+              "policy.ambiguous_path",
+              "policy.free_form_shell",
+              "policy.ambiguous_network",
+              "policy.secret_capability_required",
+              "policy.unknown_capability",
+              "policy.approval_denied",
+              "policy.approval_granted",
+              "policy.approval_hook_failed",
+              "policy.approval_hook_missing",
+              "policy.reloaded",
+              "runtime.upstream_exit",
+              "runtime.upstream_stderr"
+            ]
+          },
+          "ruleId": {
+            "type": "string"
+          },
+          "capability": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 64
+    },
+    "invocationId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "profileId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "serverId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "policyRevision": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "descriptorHash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "discoveryGeneration": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "omittedEvaluations": { "type": "integer", "minimum": 1 },
+    "evaluations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "bindingId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "capability": {
+            "enum": [
+              "file-read",
+              "file-write",
+              "shell",
+              "network",
+              "secret",
+              "database",
+              "browser",
+              "workflow",
+              "unknown"
+            ]
+          },
+          "code": {
+            "enum": [
+              "jsonrpc.invalid",
+              "jsonrpc.frame_too_large",
+              "jsonrpc.too_deep",
+              "jsonrpc.unmatched_response",
+              "jsonrpc.request_extra_fields_redacted",
+              "jsonrpc.response_extra_fields_redacted",
+              "jsonrpc.upstream_error_data_redacted",
+              "jsonrpc.upstream_error_message_redacted",
+              "jsonrpc.upstream_error_redacted",
+              "method.supported",
+              "method.unsupported",
+              "method.server_origin_disallowed",
+              "method.server_origin_ping_params",
+              "tool.not_visible",
+              "discovery.filtered",
+              "tool.definition_changed",
+              "tool.arguments_invalid",
+              "tool.result_denied",
+              "tool.result_redacted",
+              "policy.profile_not_found",
+              "policy.default_deny",
+              "policy.rule_allow",
+              "policy.rule_deny",
+              "policy.rule_approval_required",
+              "policy.ambiguous_path",
+              "policy.free_form_shell",
+              "policy.ambiguous_network",
+              "policy.secret_capability_required",
+              "policy.unknown_capability",
+              "policy.approval_denied",
+              "policy.approval_granted",
+              "policy.approval_hook_failed",
+              "policy.approval_hook_missing",
+              "policy.reloaded",
+              "runtime.upstream_exit",
+              "runtime.upstream_stderr"
+            ]
+          },
+          "ruleId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "action": {
+            "enum": [
+              "allow",
+              "deny",
+              "approval_required"
+            ]
+          }
+        },
+        "required": [
+          "bindingId",
+          "capability",
+          "code",
+          "action"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 64
+    }
+  },
+  "additionalProperties": false
+}

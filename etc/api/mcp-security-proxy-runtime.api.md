@@ -6,17 +6,57 @@
 
 import { AuditCorrelation } from '@0disoft/mcp-security-proxy-contracts';
 import { AuditEvent } from '@0disoft/mcp-security-proxy-contracts';
+import { DecisionReasonCode } from '@0disoft/mcp-security-proxy-contracts';
+import { InvocationExplanation } from '@0disoft/mcp-security-proxy-core';
+import { InvocationImpact } from '@0disoft/mcp-security-proxy-core';
 import type { JsonRpcId } from '@0disoft/mcp-security-proxy-mcp-adapter';
-import { NormalizedToolCall } from '@0disoft/mcp-security-proxy-contracts';
+import type { NormalizedToolCall } from '@0disoft/mcp-security-proxy-contracts';
+import { PolicyAction } from '@0disoft/mcp-security-proxy-contracts';
+import { PolicyChange } from '@0disoft/mcp-security-proxy-contracts';
 import { PolicyDecision } from '@0disoft/mcp-security-proxy-contracts';
 import { PolicyDocument } from '@0disoft/mcp-security-proxy-contracts';
 import { PolicyReloadRejectionCode } from '@0disoft/mcp-security-proxy-contracts';
 import type { Readable } from 'node:stream';
+import { ReplayResponse } from '@0disoft/mcp-security-proxy-contracts';
+import { ResultOutcome } from '@0disoft/mcp-security-proxy-contracts';
 import { StdioProxyOpsEvent } from '@0disoft/mcp-security-proxy-contracts';
 import type { Writable } from 'node:stream';
 
 // @public (undocumented)
-export type ApprovalHook = (request: ApprovalRequest) => ApprovalResult | Promise<ApprovalResult>;
+export function adaptSingleApproval(hook: (request: ApprovalRequest) => ApprovalResult | Promise<ApprovalResult>): ApprovalHook;
+
+// @public (undocumented)
+export interface ApprovalDisplay {
+    // (undocumented)
+    readonly approvalId: string;
+    // (undocumented)
+    readonly capabilities: readonly string[];
+    // (undocumented)
+    readonly definitionChanged: boolean | null;
+    // (undocumented)
+    readonly facts: readonly {
+        kind: string;
+        count: number;
+    }[];
+    // (undocumented)
+    readonly profileId: string;
+    // (undocumented)
+    readonly reasons: readonly {
+        code: string;
+        ruleId?: string;
+        bindingId?: string;
+        capability?: string;
+    }[];
+    // (undocumented)
+    readonly revision?: string;
+    // (undocumented)
+    readonly serverId?: string;
+    // (undocumented)
+    readonly tool: string;
+}
+
+// @public (undocumented)
+export type ApprovalHook = (request: ApprovalRequest) => ApprovalResponse | Promise<ApprovalResponse>;
 
 // @public (undocumented)
 export interface ApprovalHookConformanceAdapter {
@@ -45,6 +85,8 @@ export interface ApprovalHookConformanceOptions {
     // (undocumented)
     readonly abortAfterMs?: number;
     // (undocumented)
+    readonly contract?: "v1" | "v2";
+    // (undocumented)
     readonly settleTimeoutMs?: number;
 }
 
@@ -70,10 +112,15 @@ export interface ApprovalRequest {
     // (undocumented)
     readonly decision: PolicyDecision;
     // (undocumented)
+    readonly definitionChanged?: boolean;
+    // (undocumented)
     readonly profileId: string;
     // (undocumented)
     readonly signal: AbortSignal;
 }
+
+// @public (undocumented)
+export type ApprovalResponse = ApprovalResult | ApprovalResultV2;
 
 // @public (undocumented)
 export interface ApprovalResult {
@@ -81,6 +128,21 @@ export interface ApprovalResult {
     readonly approved: boolean;
     // (undocumented)
     readonly reason?: string;
+}
+
+// @public (undocumented)
+export interface ApprovalResultV2 {
+    // (undocumented)
+    readonly approvalId: string;
+    // (undocumented)
+    readonly invocationId: string;
+    // (undocumented)
+    readonly policyRevision: string;
+    // (undocumented)
+    readonly resolutions: readonly {
+        readonly requirementId: string;
+        readonly outcome: "approve" | "reject";
+    }[];
 }
 
 // @public (undocumented)
@@ -92,6 +154,8 @@ export class AuditCorrelator {
     }): void;
     // (undocumented)
     createCorrelation(method?: string): AuditCorrelation;
+    // (undocumented)
+    dispose(): void;
     // (undocumented)
     markDiscoveryAccepted(): void;
     // (undocumented)
@@ -110,16 +174,134 @@ export class AuditCorrelator {
 export type AuditDirection = AuditCorrelation["direction"];
 
 // @public (undocumented)
+export function compareFleetPlans(before: readonly FleetServer[], after: readonly FleetServer[]): FleetChange[];
+
+// @public (undocumented)
+export function createApprovalDisplay(request: ApprovalRequest): ApprovalDisplay;
+
+// @public (undocumented)
+export function createFleetPlan(input: unknown): readonly FleetServer[];
+
+// @public (undocumented)
+export function createMemoryTransportPair(): readonly [MessageTransport, MessageTransport];
+
+// @public (undocumented)
+export function createPolicyReplay(options: PolicyReplayOptions): PolicyReplay;
+
+// @public (undocumented)
 export function createProxySession(options: ProxySessionOptions): ProxySession;
 
 // @public (undocumented)
 export function createProxyStartupPlan(input: ProxyStartupPlanInput): ProxyStartupPlan;
 
 // @public (undocumented)
+export interface FleetBinding extends Pick<TransportProxyOptions, "auditCompletion" | "measureLatency" | "writeAuditBatch"> {
+    // (undocumented)
+    readonly approveToolCall?: ApprovalHook;
+    // (undocumented)
+    readonly client: MessageTransport;
+    // (undocumented)
+    readonly connect: (server: FleetServer, context: UpstreamSpawnContext) => UpstreamTransport;
+    // (undocumented)
+    readonly writeAuditEvent: (event: AuditEvent) => void | Promise<void>;
+    // (undocumented)
+    readonly writeOpsEvent?: (event: StdioProxyOpsEvent) => void | Promise<void>;
+}
+
+// @public (undocumented)
+export interface FleetChange {
+    // (undocumented)
+    readonly action: "add" | "remove" | "restart" | "reload" | "unchanged";
+    // (undocumented)
+    readonly candidateRevision?: string;
+    // (undocumented)
+    readonly id: string;
+    // (undocumented)
+    readonly previousRevision?: string;
+}
+
+// @public (undocumented)
+export interface FleetServer {
+    // (undocumented)
+    readonly auditLog: string;
+    // (undocumented)
+    readonly command: UpstreamCommand;
+    // (undocumented)
+    readonly id: string;
+    // (undocumented)
+    readonly limits: ServerLimits;
+    // (undocumented)
+    readonly policy: PolicyDocument;
+}
+
+// @public (undocumented)
+export interface FleetStage {
+    // (undocumented)
+    readonly cases: unknown;
+    // (undocumented)
+    readonly id: string;
+}
+
+// @public (undocumented)
+export interface FleetStageResult {
+    // (undocumented)
+    readonly id: string;
+    // (undocumented)
+    readonly outcome?: Extract<StdioProxyOpsEvent, {
+        kind: "policy";
+    }>;
+    // (undocumented)
+    readonly status: "applied" | "rejected" | "unchanged" | "stopped";
+}
+
+// @public (undocumented)
+export interface FleetSupervisor {
+    // (undocumented)
+    applyPolicies(input: unknown, stages: readonly FleetStage[]): Promise<readonly FleetStageResult[]>;
+    // (undocumented)
+    readonly sessions: ReadonlyMap<string, Promise<StdioProxyResult>>;
+    // (undocumented)
+    stop(id?: string): Promise<void>;
+}
+
+// @public (undocumented)
 export function formatStdioOpsEventJsonLine(event: StdioProxyOpsEvent): string;
 
 // @public (undocumented)
+export interface FrameSink {
+    // (undocumented)
+    readonly closed: boolean;
+    // (undocumented)
+    destroy(): void;
+    // (undocumented)
+    end(): void;
+    // (undocumented)
+    send(line: string): Promise<void>;
+}
+
+// @public (undocumented)
+export interface FrameSource {
+    // (undocumented)
+    consume(maxBytes: number, onMessage: (line: string) => Promise<void>): Promise<void>;
+    // (undocumented)
+    destroy(): void;
+    // (undocumented)
+    readonly destroyed: boolean;
+}
+
+// @public (undocumented)
 export type JsonRpcIdType = AuditCorrelation["jsonRpcIdType"];
+
+// @public (undocumented)
+export const MAX_STREAM_CASES = 65536;
+
+// @public (undocumented)
+export interface MessageTransport {
+    // (undocumented)
+    readonly input: FrameSource;
+    // (undocumented)
+    readonly output: FrameSink;
+}
 
 // @public (undocumented)
 export interface PendingAuditCorrelation {
@@ -144,11 +326,41 @@ export interface PolicyReloadSource {
 // @public (undocumented)
 export type PolicyReloadUpdate = {
     readonly status: "accepted";
+    readonly verification?: {
+        readonly cases: unknown;
+    };
+    readonly onOutcome?: (event: Extract<StdioProxyOpsEvent, {
+        kind: "policy";
+    }>) => void;
     readonly policy: PolicyDocument;
 } | {
     readonly status: "rejected";
     readonly reasonCode: PolicyReloadRejectionCode;
 };
+
+// @public (undocumented)
+export interface PolicyReplay {
+    // (undocumented)
+    readonly evaluate: (capture: unknown, request: unknown, scenario?: ReplayResponse) => ReplayResult;
+    // (undocumented)
+    readonly revision: string;
+}
+
+// @public (undocumented)
+export interface PolicyReplayOptions {
+    // (undocumented)
+    readonly approvalHookAvailable?: boolean;
+    // (undocumented)
+    readonly explain?: boolean;
+    // (undocumented)
+    readonly maxFrameBytes?: number;
+    // (undocumented)
+    readonly maxJsonDepth?: number;
+    // (undocumented)
+    readonly policy: PolicyDocument;
+    // (undocumented)
+    readonly profileId: string;
+}
 
 // @public (undocumented)
 export interface ProxyFrameResult {
@@ -182,6 +394,8 @@ export interface ProxySessionOptions {
     // (undocumented)
     readonly approvalTimeoutMs?: number;
     // (undocumented)
+    readonly auditCompletion?: boolean;
+    // (undocumented)
     readonly auditCorrelator?: AuditCorrelator;
     // (undocumented)
     readonly maxFrameBytes?: number;
@@ -193,6 +407,7 @@ export interface ProxySessionOptions {
     readonly pendingRequestTtlMs?: number;
     // (undocumented)
     readonly policy: PolicyDocument;
+    readonly previewApprovals?: boolean;
     // (undocumented)
     readonly profileId: string;
 }
@@ -224,13 +439,76 @@ export interface ProxyStartupPlanInput {
 }
 
 // @public (undocumented)
+export interface ReplayResult {
+    // (undocumented)
+    readonly decision: PolicyDecision;
+    // (undocumented)
+    readonly explanation?: InvocationExplanation;
+    // (undocumented)
+    readonly result?: ResultOutcome;
+    // (undocumented)
+    readonly stage: "discovery" | "call";
+    // (undocumented)
+    readonly visible: boolean;
+}
+
+// @public (undocumented)
+export function resolveRequirements(request: ApprovalRequest, approved: boolean): ApprovalResponse;
+
+// @public (undocumented)
 export function runApprovalHookConformance(adapter: ApprovalHookConformanceAdapter, options?: ApprovalHookConformanceOptions): Promise<ApprovalHookConformanceReport>;
 
 // @public (undocumented)
 export function runStdioProxy(options: StdioProxyOptions): Promise<StdioProxyResult>;
 
 // @public (undocumented)
-export interface StdioProxyOptions {
+export function runTransportProxy(options: TransportProxyOptions): Promise<StdioProxyResult>;
+
+// @public (undocumented)
+export interface ServerLimits {
+    // (undocumented)
+    readonly approvalTimeoutMs: number;
+    // (undocumented)
+    readonly maxFrameBytes: number;
+    // (undocumented)
+    readonly maxJsonDepth: number;
+    // (undocumented)
+    readonly maxPendingRequests: number;
+    // (undocumented)
+    readonly pendingRequestTtlMs: number;
+    // (undocumented)
+    readonly shutdownGraceMs: number;
+}
+
+// @public (undocumented)
+export function startFleet(input: unknown, bindings: ReadonlyMap<string, FleetBinding>): FleetSupervisor;
+
+// @public (undocumented)
+export interface StdioProxyOptions extends Omit<TransportProxyOptions, "client" | "connect"> {
+    // (undocumented)
+    readonly clientInput: Readable;
+    // (undocumented)
+    readonly clientOutput: Writable;
+    // (undocumented)
+    readonly spawnUpstream: (command: UpstreamCommand, context: UpstreamSpawnContext) => UpstreamProcess;
+    // (undocumented)
+    readonly upstreamCommand: UpstreamCommand;
+}
+
+// @public (undocumented)
+export interface StdioProxyResult {
+    // (undocumented)
+    readonly exitCode: number;
+}
+
+// @public (undocumented)
+export function stdioTransport(input: Readable, output: Writable): MessageTransport;
+
+// @public (undocumented)
+export function stdioUpstream(child: UpstreamProcess): UpstreamTransport;
+
+// @public (undocumented)
+export interface TransportProxyOptions {
     // (undocumented)
     readonly approvalHookAvailable?: boolean;
     // (undocumented)
@@ -238,13 +516,23 @@ export interface StdioProxyOptions {
     // (undocumented)
     readonly approveToolCall?: ApprovalHook;
     // (undocumented)
-    readonly clientInput: Readable;
+    readonly auditCompletion?: boolean;
     // (undocumented)
-    readonly clientOutput: Writable;
+    readonly client: MessageTransport;
+    // (undocumented)
+    readonly connect: (context: {
+        readonly shutdownGraceMs: number;
+    }) => UpstreamTransport;
     // (undocumented)
     readonly maxFrameBytes?: number;
     // (undocumented)
     readonly maxJsonDepth?: number;
+    // (undocumented)
+    readonly maxPendingRequests?: number;
+    // (undocumented)
+    readonly measureLatency?: boolean;
+    // (undocumented)
+    readonly pendingRequestTtlMs?: number;
     // (undocumented)
     readonly policy: PolicyDocument;
     // (undocumented)
@@ -252,21 +540,19 @@ export interface StdioProxyOptions {
     // (undocumented)
     readonly profileId: string;
     // (undocumented)
+    readonly reloadVerification?: {
+        readonly cases: unknown;
+    };
+    // (undocumented)
     readonly shutdownGraceMs?: number;
     // (undocumented)
-    readonly spawnUpstream: (command: UpstreamCommand, context: UpstreamSpawnContext) => UpstreamProcess;
+    readonly signal?: AbortSignal;
     // (undocumented)
-    readonly upstreamCommand: UpstreamCommand;
+    readonly writeAuditBatch?: (events: readonly AuditEvent[]) => void | Promise<void>;
     // (undocumented)
     readonly writeAuditEvent: (event: AuditEvent) => void | Promise<void>;
     // (undocumented)
     readonly writeOpsEvent?: (event: StdioProxyOpsEvent) => void | Promise<void>;
-}
-
-// @public (undocumented)
-export interface StdioProxyResult {
-    // (undocumented)
-    readonly exitCode: number;
 }
 
 // @public (undocumented)
@@ -296,6 +582,93 @@ export interface UpstreamSpawnContext {
     // (undocumented)
     readonly shutdownGraceMs: number;
 }
+
+// @public (undocumented)
+export interface UpstreamTransport extends MessageTransport {
+    // (undocumented)
+    readonly exit: Promise<number>;
+    // (undocumented)
+    readonly kill: (force?: boolean) => void | Promise<void>;
+    // (undocumented)
+    readonly stderr?: FrameSource;
+}
+
+// @public (undocumented)
+export class VerificationError extends Error {
+    constructor(kind: "input" | "policy", message: string);
+    // (undocumented)
+    readonly kind: "input" | "policy";
+}
+
+// @public (undocumented)
+export interface VerificationOptions {
+    // (undocumented)
+    readonly baseline?: readonly VerificationTarget[];
+    // (undocumented)
+    readonly failOnExpansion?: boolean;
+    // (undocumented)
+    readonly requireCoverage?: boolean;
+    // (undocumented)
+    readonly summary?: boolean;
+    // (undocumented)
+    readonly targets: readonly VerificationTarget[];
+}
+
+// @public (undocumented)
+export interface VerificationReport {
+    // (undocumented)
+    readonly complete: boolean;
+    // (undocumented)
+    readonly coverage: readonly {
+        readonly serverId: string;
+        readonly profileId: string;
+        readonly revision: string;
+        readonly beforeRevision: string | undefined;
+        readonly cases: number;
+        readonly unseenTools: number;
+        readonly unseenBindings: readonly string[];
+    }[];
+    // (undocumented)
+    readonly expanded: number;
+    // (undocumented)
+    readonly failed: number;
+    // (undocumented)
+    readonly ok: boolean;
+    // (undocumented)
+    readonly rows: readonly {
+        readonly id: string;
+        readonly serverId: string;
+        readonly actual: {
+            readonly result?: ResultOutcome;
+            readonly visible: boolean;
+            readonly action: PolicyAction;
+            readonly approvals: readonly string[];
+            readonly codes: readonly DecisionReasonCode[];
+            readonly rules: readonly string[];
+        };
+        readonly mismatches: readonly string[];
+        readonly impact?: InvocationImpact;
+    }[];
+}
+
+// @public (undocumented)
+export interface VerificationTarget {
+    // (undocumented)
+    readonly limits?: Pick<ServerLimits, "maxFrameBytes" | "maxJsonDepth">;
+    // (undocumented)
+    readonly policy: PolicyDocument;
+    // (undocumented)
+    readonly profileId: string;
+}
+
+// @public (undocumented)
+export function verifyPolicyChange(previous: PolicyDocument, candidate: VerificationTarget, cases: unknown): PolicyChange;
+
+// @public (undocumented)
+export function verifyPolicyStream(records: Iterable<unknown>, options: VerificationOptions): VerificationReport;
+
+// @public (undocumented)
+export function verifyPolicySuite(suite: unknown, options: VerificationOptions): VerificationReport;
 
 // (No @packageDocumentation comment for this package)
 

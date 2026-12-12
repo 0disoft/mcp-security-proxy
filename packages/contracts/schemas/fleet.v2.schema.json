@@ -1,0 +1,168 @@
+{
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "const": "msp.fleet.v2"
+    },
+    "servers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$"
+          },
+          "profileId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "command": {
+            "type": "string",
+            "minLength": 1
+          },
+          "args": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "auditLog": {
+            "type": "string",
+            "minLength": 1
+          },
+          "rules": {
+            "type": "array",
+            "items": {
+              "$ref": "policy.v2.schema.json#/$defs/rule"
+            }
+          },
+          "discovery": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "uniqueItems": true
+          },
+          "bindings": {
+            "type": "array",
+            "items": {
+              "$ref": "policy.v2.schema.json#/$defs/binding"
+            },
+            "maxItems": 4096
+          },
+          "toolTrust": {
+            "$ref": "policy.v2.schema.json#/$defs/toolTrust"
+          },
+          "toolPolicies": {
+            "type": "array",
+            "items": {
+              "$ref": "policy.v2.schema.json#/$defs/toolPolicy"
+            },
+            "maxItems": 4096
+          },
+          "limits": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "maxFrameBytes": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 16777216
+              },
+              "maxPendingRequests": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 4096
+              },
+              "maxJsonDepth": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 256
+              },
+              "pendingRequestTtlMs": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              },
+              "shutdownGraceMs": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 2147483647
+              },
+              "approvalTimeoutMs": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              }
+            }
+          }
+        },
+        "required": [
+          "id",
+          "command",
+          "args",
+          "auditLog",
+          "rules",
+          "discovery",
+          "bindings"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 32
+    },
+    "common": {
+      "type": "object",
+      "properties": {
+        "methodPolicy": {
+          "$ref": "policy.v2.schema.json#/properties/methodPolicy"
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "$ref": "policy.v2.schema.json#/$defs/rule"
+          }
+        },
+        "audit": {
+          "type": "object",
+          "properties": {
+            "onFailure": {
+              "const": "fail_closed"
+            },
+            "includeRawArguments": {
+              "const": false
+            },
+            "includeFullPaths": {
+              "const": false
+            }
+          },
+          "required": [
+            "onFailure",
+            "includeRawArguments",
+            "includeFullPaths"
+          ],
+          "additionalProperties": false
+        },
+        "redaction": {
+          "$ref": "policy.v2.schema.json#/properties/redaction"
+        }
+      },
+      "required": [
+        "methodPolicy",
+        "rules",
+        "audit"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "servers",
+    "common"
+  ],
+  "additionalProperties": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://0disoft.github.io/mcp-security-proxy/schemas/fleet.v2.schema.json"
+}

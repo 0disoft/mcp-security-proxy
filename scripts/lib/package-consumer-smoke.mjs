@@ -10,9 +10,14 @@ export const publishablePackages = [
     directory: "contracts",
     requiredFiles: [
       "package/schemas/audit-event.v1.schema.json",
+      "package/schemas/audit-event.v2.schema.json",
       "package/schemas/decision.v1.schema.json",
+      "package/schemas/decision.v2.schema.json",
+      "package/schemas/fleet.v2.schema.json",
       "package/schemas/ops-event.v1.schema.json",
-      "package/schemas/policy.v1.schema.json"
+      "package/schemas/policy.v1.schema.json",
+      "package/schemas/policy.v2.schema.json",
+      "package/schemas/verification.v1.schema.json"
     ]
   },
   {
@@ -50,7 +55,7 @@ export function runInstalledPackageConsumerSmoke({ consumerRoot, root, expectedV
     }
   }
 
-  writeFileSync(join(consumerRoot, "consumer.mjs"), createJavascriptConsumerSource(), "utf8");
+  writeFileSync(join(consumerRoot, "consumer.mjs"), createJavascriptConsumerSource(expectedVersion), "utf8");
   writeFileSync(join(consumerRoot, "consumer.ts"), createTypescriptConsumerSource(), "utf8");
   writeJson(join(consumerRoot, "tsconfig.json"), {
     compilerOptions: {
@@ -86,6 +91,7 @@ export function runInstalledPackageConsumerSmoke({ consumerRoot, root, expectedV
   }
 
   const policyPath = join(root, "fixtures", "policies", "local-dev.json");
+  if (supportsPolicyCommands(expectedVersion)) checkPolicyCommands(consumerRoot, root, policyPath, expectedVersion);
   const proxyCommand = "C:\\Program Files\\mcp-security-proxy.cmd";
   const configResult = runCommand(
     process.execPath,
@@ -221,7 +227,90 @@ export function writeJson(path, value) {
   writeFileSync(path, `${JSON.stringify(value, null, 2)}\n`, "utf8");
 }
 
-function createJavascriptConsumerSource() {
+function supportsPolicyCommands(version) {
+  return !version || !/^0\.[0-3]\./u.test(version);
+}
+
+function checkPolicyCommands(cwd, root, policyPath, expectedVersion) {
+  const cli = join(cwd, "node_modules", "@0disoft", "mcp-security-proxy-cli", "dist", "main.js");
+  const run = (...args) => JSON.parse(runCommand(process.execPath, [cli, ...args, "--json"], cwd).stdout);
+  const path = join(cwd, "review-policy.json");
+  run("init", "--profile", "local", "--output", path);
+  const before = readFileSync(path, "utf8");
+  const collision = spawnSync(process.execPath, [cli, "init", "--output", path], { cwd, windowsHide: true });
+  if (collision.status !== 1 || readFileSync(path, "utf8") !== before)
+    throw new Error("installed init did not preserve an existing file");
+  if (!run("doctor", "--policy", path, "--profile", "local").ok)
+    throw new Error("installed doctor rejected a fresh policy");
+  const simulation = [
+    "--profile",
+    "local",
+    "--tools",
+    join(root, "fixtures/mcp/tools-list-basic.json"),
+    "--request",
+    join(root, "fixtures/mcp/request-read-file.json")
+  ];
+  if (
+    run("simulate", "--policy", path, ...simulation).decision.action !== "deny" ||
+    run("simulate", "--policy", policyPath, ...simulation).decision.action !== "allow"
+  )
+    throw new Error("installed simulation drifted");
+  if (
+    !run("diff-policy", "--before", path, "--after", policyPath).changes.some(
+      (item) => item.risk === "possible_expansion"
+    )
+  )
+    throw new Error("installed diff missed a permission change");
+  // Generate a report larger than a typical pipe buffer.
+  const large = JSON.parse(before);
+  large.profiles[0].rules = Array.from({ length: 5000 }, (_, i) => ({
+    id: "rule-" + i,
+    action: "deny",
+    capabilities: ["file-read"]
+  }));
+  const largePath = join(cwd, "large-policy.json");
+  writeJson(largePath, large);
+  const warnings = run("lint-policy", "--policy", largePath).warnings;
+  if (!expectedVersion || !/^(?:0\.|1\.[0-4]\.)/u.test(expectedVersion)) {
+    const unreachable = warnings.filter((w) => w.code === "unreachable_rule" && w.condition === "not_published");
+    const duplicates = warnings.filter((w) => w.code === "duplicate_rule" && w.relatedRuleId === "rule-0");
+    if (
+      warnings.length !== 9999 ||
+      unreachable.length !== 5000 ||
+      duplicates.length !== 4999 ||
+      large.profiles[0].rules.some(
+        (r, i) => unreachable[i]?.ruleId !== r.id || (i > 0 && duplicates[i - 1]?.ruleId !== r.id)
+      )
+    )
+      throw new Error("installed lint report lost duplicate or reachability diagnostics");
+    const explained = run(
+      "eval-call",
+      "--profile",
+      "local",
+      "--policy",
+      join(root, "fixtures/policies/roles-v2.json"),
+      "--input",
+      join(root, "fixtures/mcp/copy-case-v2.json"),
+      "--explain",
+      "--approval-hook"
+    );
+    if (
+      explained.decision.action !== "approval_required" ||
+      explained.explanation.roles[1].ruleId !== "write-output" ||
+      JSON.stringify(explained).includes("workspace/")
+    )
+      throw new Error("installed explanation drifted");
+  } else if (warnings.length !== 4999) throw new Error("installed lint report incomplete");
+}
+
+function createJavascriptConsumerSource(expectedVersion) {
+  const commands = ["run", "config-snippet", "check-policy", "inspect-tools", "eval-call"];
+  if (supportsPolicyCommands(expectedVersion))
+    commands.push("init", "doctor", "simulate", "lint-policy", "diff-policy");
+  if (!expectedVersion || !/^0\.[0-5]\./u.test(expectedVersion)) commands.push("tools");
+  if (!expectedVersion || !/^0\.[0-6]\./u.test(expectedVersion)) commands.push("audit");
+  if (!expectedVersion || !/^0\.[0-7]\./u.test(expectedVersion)) commands.push("fleet");
+  if (!expectedVersion || !expectedVersion.startsWith("0.")) commands.push("migrate");
   return `import { knownSchemaVersions } from "@0disoft/mcp-security-proxy-contracts";
 import { classifyToolDescriptor } from "@0disoft/mcp-security-proxy-core";
 import { normalizeToolCallEnvelope } from "@0disoft/mcp-security-proxy-mcp-adapter";
@@ -233,7 +322,36 @@ for (const value of [knownSchemaVersions, classifyToolDescriptor, normalizeToolC
     throw new Error("installed package export is not callable");
   }
 }
-if (createCommandRegistry().length !== 5) {
+if (${!expectedVersion || !/^(?:0\.|1\.0\.)/u.test(expectedVersion)}) {
+  const {compareInvocationOutcomes}=await import("@0disoft/mcp-security-proxy-core");
+  const visible={visible:true,decision:{schemaVersion:"msp.decision.v2",action:"deny",evaluations:[],evidence:[{code:"policy.default_deny",reason:"denied"}]}};
+  if (!compareInvocationOutcomes({...visible,visible:false},visible).expanded) throw new Error("missing discovery impact");
+}
+if (${!expectedVersion || !/^(?:0\.|1\.[01]\.)/u.test(expectedVersion)}) {
+  const { createPolicyReplay }=await import("@0disoft/mcp-security-proxy-runtime");
+  const { createDenyByDefaultPolicyV2 }=await import("@0disoft/mcp-security-proxy-contracts");
+  const replay=createPolicyReplay({policy:createDenyByDefaultPolicyV2("local"),profileId:"local"});
+  const outcome=replay.evaluate({tools:[{name:"read_file"}]},{jsonrpc:"2.0",id:2,method:"tools/call",params:{name:"read_file"}});
+  if(outcome.visible || outcome.decision.action!=="deny")throw new Error("unexpected installed replay result");
+}
+if (${!expectedVersion || !/^(?:0\.|1\.[012]\.)/u.test(expectedVersion)}) {
+  const {verifyPolicySuite}=await import("@0disoft/mcp-security-proxy-runtime");
+  const {fingerprintPolicy}=await import("@0disoft/mcp-security-proxy-core");
+  const {validateVerificationSuite,createDenyByDefaultPolicyV2}=await import("@0disoft/mcp-security-proxy-contracts");
+  const policy=createDenyByDefaultPolicyV2("local");
+  const cases=[{id:"hidden",serverId:"local",tools:{tools:[{name:"read_file"}]},request:{jsonrpc:"2.0",id:2,method:"tools/call",params:{name:"read_file"}},expect:{visible:false,action:"deny"}}];
+  const parsed=validateVerificationSuite(cases);
+  if(!parsed.ok)throw new Error("invalid installed verification parser");
+  const report=verifyPolicySuite(parsed.value,{targets:[{policy,profileId:"local"}],requireCoverage:true});
+  if(!report.ok||report.coverage[0].revision!==fingerprintPolicy(policy))throw new Error("invalid installed verification report");
+}
+if (${commands.includes("fleet")}) {
+  const runtime = await import("@0disoft/mcp-security-proxy-runtime");
+  for (const key of ["startFleet","createFleetPlan","createMemoryTransportPair","runTransportProxy","stdioTransport","stdioUpstream"]) {
+    if(typeof runtime[key]!=="function")throw new Error("missing runtime export "+key);
+  }
+}
+if (JSON.stringify(createCommandRegistry().map(entry=>entry.name)) !== JSON.stringify(${JSON.stringify(commands)})) {
   throw new Error("installed CLI command registry drifted");
 }
 

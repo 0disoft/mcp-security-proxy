@@ -30,9 +30,14 @@ const root = process.cwd();
 const failures = [];
 const expectedSchemaFiles = [
   "audit-event.v1.schema.json",
+  "audit-event.v2.schema.json",
   "decision.v1.schema.json",
+  "decision.v2.schema.json",
+  "fleet.v2.schema.json",
   "ops-event.v1.schema.json",
-  "policy.v1.schema.json"
+  "policy.v1.schema.json",
+  "policy.v2.schema.json",
+  "verification.v1.schema.json"
 ];
 const expectedPublicationSchemaFiles = Object.values(publicationRecordSchemaPaths)
   .map((path) => basename(path))
@@ -88,6 +93,12 @@ assertArrayEqual(
   REDACTION_DETECTOR_KINDS
 );
 
+assertArrayEqual(
+  "tool policy capabilities",
+  policySchema.$defs.toolPolicy.properties.capabilities.items.enum,
+  CAPABILITIES.filter((c) => c !== "unknown")
+);
+assertArrayEqual("tool trust modes", policySchema.$defs.toolTrust.properties.mode.enum, ["report", "deny", "review"]);
 assertEqual("decision.schemaVersion", decisionSchema.properties?.schemaVersion?.const, DECISION_SCHEMA_VERSION);
 assertArrayEqual("decision.action", decisionSchema.properties?.action?.enum, POLICY_ACTIONS);
 assertArrayEqual("decision.evidence.required", decisionSchema.properties?.evidence?.items?.required, [
@@ -218,3 +229,89 @@ function assertSchemaInvalid(label, value) {
     failures.push(`${label}: expected JSON Schema rejection`);
   }
 }
+
+async function checkInvocationContracts() {
+  const { default: Ajv2020 } = await import("ajv/dist/2020.js");
+  const { createProxySession, resolveRequirements } = await import("../packages/proxy-runtime/dist/index.js");
+  const validator = new Ajv2020({ allowUnionTypes: true });
+  const { default: addFormats } = await import("ajv-formats");
+  addFormats(validator);
+  for (const name of expectedSchemaFiles) {
+    validator.addSchema(readJson("packages/contracts/schemas/" + name), name);
+  }
+  function check(name, data) {
+    if (!validator.validate(name + ".v2.schema.json", data)) throw new Error(name + " " + validator.errorsText());
+  }
+  const metrics = Object.fromEntries(opsSchema.$defs.metrics.required.map((key) => [key, 0]));
+  const stop = {
+    schemaVersion: "msp.ops-event.v1",
+    kind: "lifecycle",
+    event: "proxy.stop",
+    timestamp: new Date(0).toISOString(),
+    profileId: "local",
+    exitCode: 0,
+    elapsedMs: 0,
+    metrics
+  };
+  const validOps = (sample) => validator.validate("ops-event.v1.schema.json", sample);
+  if (!validOps(stop)) throw Error(validator.errorsText());
+  metrics.latency = Object.fromEntries(
+    ["evaluation", "approval", "audit", "transport"].map((key) => [key, Array(9).fill(0)])
+  );
+  if (!validOps(stop)) throw Error(validator.errorsText());
+  if (validOps({ ...stop, extra: 1 })) throw Error("unknown ops field accepted");
+  const change = {
+    previousRevision: "a".repeat(64),
+    candidateRevision: "b".repeat(64),
+    verification: "access_expanded"
+  };
+  const rejected = {
+    schemaVersion: stop.schemaVersion,
+    timestamp: stop.timestamp,
+    metrics,
+    kind: "policy",
+    profileId: "local",
+    event: "policy.reload_rejected",
+    reasonCode: change.verification,
+    change
+  };
+  if (!validOps(rejected)) throw Error(validator.errorsText());
+  if (validOps({ ...rejected, change: { ...change, policy: {} } })) throw Error("unexpected policy body accepted");
+  metrics.latency.audit.pop();
+  if (validOps(stop)) throw Error("invalid histogram accepted");
+  const policy = readJson("fixtures/policies/roles-v2.json");
+  const fleet = readJson("fixtures/fleet/local.json");
+  check("policy", policy);
+  check("policy", readJson("fixtures/policies/results-v2.json"));
+  check("fleet", readJson("fixtures/fleet/verify-v2.json"));
+  for (const file of ["verify-copy", "verify-fleet", "verify-pages", "verify-results"]) {
+    if (!validator.validate("verification.v1.schema.json", readJson("fixtures/mcp/" + file + ".json")))
+      throw new Error(file + " " + validator.errorsText());
+  }
+  const missingApproval = readJson("fixtures/mcp/verify-copy.json");
+  delete missingApproval[0].expect.approvals;
+  if (validator.validate("verification.v1.schema.json", missingApproval))
+    throw new Error("missing approval requirement accepted");
+  check("fleet", {
+    ...fleet,
+    schemaVersion: "msp.fleet.v2",
+    servers: fleet.servers.map((s) => ({ ...s, discovery: [], bindings: [] }))
+  });
+  const sample = readJson("fixtures/mcp/copy-case-v2.json");
+  const session = createProxySession({ policy, profileId: "local", auditCompletion: true });
+  const discovery = session.handleClientLine(JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }));
+  const list = session.handleServerLine(JSON.stringify({ jsonrpc: "2.0", id: 1, result: sample.tools }));
+  const call = await session.handleClientLineWithApproval(JSON.stringify(sample.request), (request) => {
+    check("decision", request.decision);
+    return resolveRequirements(request, true);
+  });
+  if (!call.forwardLine || call.auditEvents.at(-1)?.decision.action !== "allow") throw Error("v2 approval failed");
+  check("decision", call.auditEvents.at(-1).decision);
+  const result = session.handleServerLine(
+    JSON.stringify({ jsonrpc: "2.0", id: sample.request.id, result: { content: [] } })
+  );
+  if (result.auditEvents.at(-1)?.kind !== "call-completed") throw Error("missing completion");
+  for (const event of [...discovery.auditEvents, ...list.auditEvents, ...call.auditEvents, ...result.auditEvents])
+    check("audit-event", event);
+}
+await checkInvocationContracts();

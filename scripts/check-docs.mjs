@@ -103,7 +103,22 @@ function checkCliCommandDocs() {
   const commandContract = readFileSync(join(root, "docs/cli/command-contract.md"), "utf8");
   const cliReadme = readFileSync(join(root, "docs/cli/README.md"), "utf8");
   const commands = extractCommandNames(commandSource);
-  const expectedCommands = ["run", "config-snippet", "check-policy", "inspect-tools", "eval-call"];
+  const expectedCommands = [
+    "run",
+    "config-snippet",
+    "check-policy",
+    "inspect-tools",
+    "eval-call",
+    "init",
+    "doctor",
+    "simulate",
+    "lint-policy",
+    "diff-policy",
+    "tools",
+    "audit",
+    "fleet",
+    "migrate"
+  ];
   if (JSON.stringify(commands) !== JSON.stringify(expectedCommands)) {
     failures.push(
       `packages/cli/src/commands.ts: expected command list ${expectedCommands.join(", ")}, got ${commands.join(", ")}`
@@ -128,7 +143,25 @@ function checkCliCommandDocs() {
     "--ops-feature-flags",
     "--shutdown-grace-ms",
     "--max-frame-bytes",
-    "--max-json-depth"
+    "--max-json-depth",
+    "--host-config",
+    "--template",
+    "--output",
+    "--tools",
+    "--request",
+    "--explain",
+    "--before",
+    "--after",
+    "--baseline",
+    "--fleet",
+    "--server",
+    "--preview",
+    "--approval-ui",
+    "--approval-timeout-ms",
+    "--rotate-bytes",
+    "--keep-logs",
+    "--line",
+    "--limit"
   ]) {
     if (!commandContract.includes(flag)) {
       failures.push(`docs/cli/command-contract.md: missing flag documentation for ${flag}`);
@@ -141,7 +174,7 @@ function checkCliCommandDocs() {
 }
 
 function extractCommandNames(source) {
-  const match = source.match(/export type CommandName = ([^;]+);/);
+  const match = source.match(/export type CommandName =\s*([^;]+);/);
   if (!match) {
     return [];
   }
@@ -151,7 +184,7 @@ function extractCommandNames(source) {
 function checkCliExitCodeDocs() {
   const failures = [];
   const commandSource = readFileSync(join(root, "packages/cli/src/commands.ts"), "utf8");
-  const runtimeSource = readFileSync(join(root, "packages/proxy-runtime/src/stdio-bridge.ts"), "utf8");
+  const runtimeSource = readFileSync(join(root, "packages/proxy-runtime/src/transport-runner.ts"), "utf8");
   const exitCodeContract = readFileSync(join(root, "docs/cli/output-and-exit-codes.md"), "utf8");
   const documentedCodes = extractDocumentedExitCodes(exitCodeContract);
   const expectedCodes = [0, 1, 2, 3, 4, 5];
@@ -176,14 +209,15 @@ function checkCliExitCodeDocs() {
     }
   }
 
-  if (!commandSource.includes("readonly exitCode: 2 | 3;")) {
-    failures.push("packages/cli/src/commands.ts: CliError must stay limited to usage and policy validation exits");
+  const errorSource = readFileSync(join(root, "packages/cli/src/cli-io.ts"), "utf8");
+  if (!errorSource.includes("readonly exitCode: 2 | 3;")) {
+    failures.push("packages/cli/src/cli-io.ts: CliError must stay limited to usage and policy validation exits");
   }
   if (!commandSource.includes("return { exitCode: 1 };")) {
     failures.push("packages/cli/src/commands.ts: handled runtime failure exit code 1 is not visible");
   }
   if (!runtimeSource.includes("return { exitCode: 4 };") || !runtimeSource.includes("fatalExitCode = 5;")) {
-    failures.push("packages/proxy-runtime/src/stdio-bridge.ts: runtime exit code 4/5 mappings are not visible");
+    failures.push("packages/proxy-runtime/src/transport-runner.ts: runtime exit code 4/5 mappings are not visible");
   }
 
   return failures;
@@ -269,7 +303,7 @@ function checkHostApprovalUxPlanDocs() {
     "requires host `ask_user` for",
     "interactive calls and `deny` for headless calls",
     "does not make proxy `approval_required` calls",
-    "The CLI `run` command intentionally does not bundle approval UX"
+    "The CLI offers an opt-in terminal helper under ADR 0015"
   ]) {
     if (!text.includes(phrase)) {
       failures.push(`${path}: missing host approval UX plan phrase: ${phrase}`);
@@ -415,7 +449,7 @@ function checkApprovalHookDocs() {
   const publicApiPath = "docs/library/public-api.md";
   const runtimeReadmePath = "packages/proxy-runtime/README.md";
   const sessionSource = readFileSync(join(root, "packages/proxy-runtime/src/session.ts"), "utf8");
-  const stdioBridgeSource = readFileSync(join(root, "packages/proxy-runtime/src/stdio-bridge.ts"), "utf8");
+  const stdioBridgeSource = readFileSync(join(root, "packages/proxy-runtime/src/transport-runner.ts"), "utf8");
   const conformanceSource = readFileSync(join(root, "packages/proxy-runtime/src/approval-conformance.ts"), "utf8");
   const approvalDocs = readFileSync(join(root, approvalDocsPath), "utf8");
   const publicApiDoc = readFileSync(join(root, publicApiPath), "utf8");
@@ -457,7 +491,7 @@ function checkApprovalHookDocs() {
   ]) {
     if (!stdioBridgeSource.includes(sourcePhrase)) {
       failures.push(
-        `packages/proxy-runtime/src/stdio-bridge.ts: missing approval bridge source phrase: ${sourcePhrase}`
+        `packages/proxy-runtime/src/transport-runner.ts: missing approval bridge source phrase: ${sourcePhrase}`
       );
     }
   }

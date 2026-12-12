@@ -69,6 +69,12 @@ discovery and tool calls through explicit policy, redaction, and audit events.
   raw malformed discovery payloads.
 - Hide every descriptor for duplicate visible tool names in a filtered discovery response so
   call-time state and client-visible discovery remain unambiguous.
+- Start a fresh discovery chain on an accepted cursorless request. Accept only the immediately
+  preceding page's string cursor once, in the same session and policy revision.
+- Limit one discovery chain to 256 pages, 4,096 descriptor entries and 16 MiB of cumulative
+  UTF-8 response frames. Reject repeated cursors, names repeated across pages and over-budget
+  chains. Clear visibility on a failed chain. Late responses for an older policy revision must
+  never replace or extend the current chain.
 - Evaluate tool calls before forwarding them.
 - Reduce secret-like argument keys to label-only policy facts and deny them unless the tool
   explicitly declares the `secret` capability.
@@ -99,6 +105,9 @@ The policy model should be explicit and boring:
 
 - default action: deny
 - server profile: named policy section for one MCP server
+- optional tool trust: report, deny or review new and changed descriptors against a reviewed baseline
+- optional per-tool policies: add inferred capability coverage requirements, constrain structured
+  arguments and inspect bounded text and structured JSON results as specified in docs/architecture/04-policy-model.md
 - method policy: allow supported methods and deny unsupported method families
 - tool rule: allow, deny, or require approval by tool name and capability
 - path rule: allowed roots and denied roots after lexical string normalization
@@ -114,14 +123,26 @@ The policy model should be explicit and boring:
 
 Implemented command names:
 
-- `mcp-security-proxy run`: run a server behind the proxy.
+- `mcp-security-proxy run`: run a server behind the proxy, optionally by fleet ID.
+- `mcp-security-proxy fleet`: validate one local manifest, export one effective policy or
+  generate isolated stdio registrations. The library supervisor supports up to 32 separate
+  sessions without aggregating their tools. See ADR 0016.
 - `mcp-security-proxy config-snippet`: emit a read-only `command` and `args` JSON descriptor for a
   validated policy, profile, and upstream stdio command. Host-specific targets emit official
   registration argv without executing the selected host or editing its configuration. Codex and
   project-scoped Gemini CLI targets are fixture-backed.
 - `mcp-security-proxy check-policy`: validate a policy file.
 - `mcp-security-proxy inspect-tools`: classify a server tool list.
-- `mcp-security-proxy eval-call`: dry-run one tool call against policy.
+- `mcp-security-proxy eval-call` evaluates an already normalized call.
+- `mcp-security-proxy tools` captures, compares and verifies server-profile tool fingerprints offline.
+- `mcp-security-proxy init` exclusively creates a local policy with no grants.
+- `mcp-security-proxy doctor` checks the runtime, profile, audit destination and an optional
+  generated registration descriptor without launching a host.
+- `mcp-security-proxy simulate` uses the runtime session to replay single-page discovery and a
+  JSON-RPC tool request offline. It never forwards the request or writes an audit log.
+- `mcp-security-proxy lint-policy` warns about identical selectors and conflicting actions.
+- `mcp-security-proxy diff-policy` compares profiles and rule IDs and flags potential expansions.
+  Structural checks cannot prove that two policies permit exactly the same calls.
 
 The `run` command uses stdout only for MCP protocol messages after startup. Usage errors go to
 stderr, audit events go to the selected profile's file destination unless `--audit-log` overrides
@@ -132,7 +153,9 @@ When `--ops-feature-flags <path>` accompanies `--ops-log`, the stable
 `mcp.ops.metrics.enabled` boolean flag may hot-reload operational metric emission. It never changes
 policy, discovery filtering, tool-call decisions, approval hooks, audit writes, or process
 containment. Invalid replacements retain the last valid flag snapshot.
-The CLI does not bundle approval UX. Approval hooks are a runtime-library integration point for
+The CLI offers opt-in one-time POSIX terminal approval and offline audit queries under ADR 0015.
+Log rotation and retention require explicit settings. Host descriptor previews are read-only.
+Approval hooks remain a runtime-library integration point for
 embedding hosts; `eval-call --approval-hook` only simulates hook availability for dry-run review.
 
 ## Library Surface
@@ -159,3 +182,87 @@ audit event formatting as separate units so hosts can embed them without using t
 - The change describes network policy as OS-level socket enforcement.
 - The change weakens validation or skips required evidence.
 - The change relies on generated, cache, or build output as source truth.
+
+## 1.0 development acceptance criteria
+
+A local operator can publish a copy tool, allow reading a source under one root and require
+approval for writing the destination under another. Reversed, missing or unbound path roles
+must fail before prompting. An incomplete or stale response must never forward a call.
+Operators can replay captured requests against two policy generations before switching.
+See [ADR 0017](../adr/0017-role-bound-invocations.md) and the [migration guide](../library/migration-guide.md).
+
+## 1.1 development acceptance criteria
+
+Operators can compare two v2 policies offline and gate observed permission increases,
+including a removed approval when another role still needs review. They can follow
+a single invocation across interleaved audit events without exposing arguments.
+Indexed evaluation must preserve action precedence, first matching rule in document
+order and isolation between roles. Existing v1 and v2 input formats remain valid.
+
+## 1.2 development acceptance criteria
+
+An operator can verify visibility, decision, approval requirements, evidence codes and
+matched rules offline. A fleet suite must distinguish servers sharing profile and tool
+names, identify untested servers, tools and roles, and optionally fail on an observed
+expansion against a previous fleet. Invalid cases must not satisfy expected denials.
+A replay must isolate discovery and request IDs between cases while reusing its compiled policy.
+
+## 1.3 development acceptance criteria
+
+A host can verify a suite without spawning a process or writing files. For the same
+targets and baseline, CLI JSON and SDK reports agree on mismatches, coverage and
+expansions. Existing v1 and v2 fixture revisions remain stable. Discovery and CLI
+inspection agree on explicit capabilities regardless of unrelated binding count.
+
+## 1.4 development acceptance criteria
+
+A complete paged capture produces the same tool baseline as the equivalent single
+list. Reject broken cursor chains, duplicate names and partial captures before writing.
+Replaying shared captures preserves tool visibility and discovery generation while
+isolating invocation IDs, approvals and pending requests. JSONL verification can exceed
+the JSON document size limit and the 256-case array limit. A malformed final record
+must fail the entire run. Summary mode preserves all gates and coverage counts.
+
+## 1.5 development acceptance criteria
+
+Operators can identify the winning rule, failed constraint kinds and priority for
+each evaluated role without exposing arguments or matcher values. Explanations must
+retain the winner even when a candidate list is truncated. Live sessions do not
+collect these explanations. Lint distinguishes proven reachability problems from
+approval dependencies that need host confirmation. Reordering publication or role
+lists alone produces no permission change. A captured inventory grants no access
+and creates no published tools, bindings or permission rules.
+
+## 1.6 development acceptance criteria
+
+A v2 tool can restrict structured results by exact JSON Pointer. Enforce size
+before and after filtering, and count nested items and depth before removing any
+branch. Unsupported shapes fail closed. A synthetic success response must match
+the call ID. Verification distinguishes a rejected call, a rejected result,
+an invalid result format, a filtered result and an unchanged result. Only explicit
+simulated approval can take an approval-required case into the response stage.
+Reports and audit events omit result values.
+
+## Approval and observability acceptance criteria for 1.7
+
+- Terminal and embedded approval views expose role reasons and distinguish unchecked definitions from unchanged ones without showing argument values.
+- A v2 run with completion recording can distinguish a normal result from a missing outcome across retained logs. Summaries count each decision once.
+- Latency recording uses fixed storage per session. A failed mandatory batch prevents forwarding.
+
+## Verified deployment acceptance criteria for 1.8
+
+- A gated replacement must pass the supplied expectations without an observed increase in
+  access. A failed verification preserves the active revision, discovery and pending approvals.
+- Planning reports additions, removals, restarts, reloads and unchanged servers without
+  launching any process. A staged failure leaves earlier commits in place.
+- A recovery launch requires an explicit policy file, revision and suite. Never write
+  policy bodies or verification inputs into operational history.
+
+## Distribution acceptance criteria for 1.9
+
+- The installed candidate CLI, contracts SDK, package manifests and internal dependencies
+  agree on one version. A v1 migration preserves both an allowed and a denied sample.
+- Host evidence identifies the CLI version, platform, scope of approval checks and any
+  combinations awaiting execution.
+- A mixed Fleet run verifies both server identities, discovery pagination, approval counts,
+  masking and successful replacement counts before reporting latency and heap observations.

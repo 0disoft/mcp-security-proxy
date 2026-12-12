@@ -43,3 +43,11 @@ Gemini CLI configuration behavior can change after the pinned version and the ex
 requires public npm availability. Host policy acceptance does not bridge the proxy runtime
 `ApprovalHook` and does not prove that an authenticated session renders a safe, accessible approval
 prompt. User or administrator host policies also remain higher-precedence Gemini-owned inputs.
+
+## Restart and removal in 1.9
+
+The [host lifecycle check](ci.md#host-lifecycle-evidence) verifies project removal by
+reading the resulting settings. The extra registration and removal subprocesses set
+`GEMINI_CLI_TRUST_WORKSPACE=true` only for the disposable test workspace. The initial
+registration and approval-policy checks retain their original environment. No user
+trust settings are changed.

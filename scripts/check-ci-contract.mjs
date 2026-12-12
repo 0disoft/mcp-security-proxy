@@ -73,6 +73,16 @@ assertMatches(
 assertContains(workflow, "pnpm install --frozen-lockfile", `${workflowPath}: frozen lockfile install`);
 assertContains(workflow, "pnpm run check", `${workflowPath}: repository check command`);
 assertContains(workflow, "git diff --check", `${workflowPath}: diff hygiene command`);
+assertContains(workflow, "python3 scripts/smoke-terminal-approval.py", `${workflowPath}: POSIX approval check`);
+assertContains(workflow, "host-lifecycle:", `${workflowPath}: host lifecycle job`);
+assertContains(workflow, "- macos-latest\n          - windows-latest", `${workflowPath}: host lifecycle OS matrix`);
+for (const host of ["codex", "gemini"]) {
+  assertContains(
+    workflow,
+    "node scripts/check-" + host + "-config-fixture.mjs",
+    `${workflowPath}: ${host} host lifecycle`
+  );
+}
 assertContains(workflow, "process-tree-smoke:", `${workflowPath}: process-tree smoke job`);
 assertContains(workflow, "- ubuntu-latest\n          - windows-latest", `${workflowPath}: process-tree OS matrix`);
 assertContains(workflow, "pnpm run process-tree-smoke", `${workflowPath}: process-tree smoke command`);
