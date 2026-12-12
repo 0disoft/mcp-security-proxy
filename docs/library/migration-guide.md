@@ -43,7 +43,7 @@ Migration notes must include:
 
 ## Release 1.9.1
 
-The approved `1.9.1` candidate requires no schema or policy migration. Upgrade all five packages together.
+The latest published release is `1.9.1`. It requires no schema or policy migration. Upgrade all five packages together.
 npm symlink launches now run the CLI directly. The filesystem example moves
 from the retired date-based line to 2.4.3 (Node.js 24+). Recheck tool descriptors
 before reusing an existing policy. To roll back, pin 1.9.0 and invoke the CLI
@@ -51,7 +51,7 @@ via Node with the absolute path to its dist/main.js entry point.
 
 ## Release 1.9.0
 
-The latest published release is `1.9.0`. The approved `1.9.0` candidate includes the following changes since the last
+The approved `1.9.0` candidate includes the following changes since the last
 published alpha. The intervening milestones below refer to source development.
 Upgrade the five packages as one set. Review v1 to v2 changes before switching.
 

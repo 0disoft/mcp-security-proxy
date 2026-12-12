@@ -19,20 +19,13 @@ const policy = readJson(policyPath);
 const lock = readJson("agent-plugin/package-lock.json");
 const guide = readFileSync(join(root, pluginRoot, "README.md"), "utf8");
 const packageManifest = readJson("packages/cli/package.json");
-const recovered = plugin.version === "1.9.0";
-const receipt = readJson(
-  "docs/ops/publications/" + plugin.version + (recovered ? ".recovery.json" : ".publication.json")
-);
-// Before publication the demo stays on the verified registry baseline.
-if (
-  packageManifest.version !== plugin.version &&
-  !(packageManifest.version === "1.9.1" && plugin.version === "1.9.0")
-) {
+const receipt = readJson("docs/ops/publications/" + packageManifest.version + ".publication.json");
+if (packageManifest.version !== plugin.version) {
   failures.push("The published CLI and demo versions must match");
 }
 const published = receipt.packages.find((item) => item.name === packageManifest.name);
 if (
-  (recovered ? receipt.recovery?.exitCode !== 0 : receipt.status !== "completed") ||
+  receipt.status !== "completed" ||
   receipt.tag !== "v" + receipt.releaseVersion ||
   receipt.packages.length !== 5 ||
   receipt.releaseVersion !== plugin.version ||

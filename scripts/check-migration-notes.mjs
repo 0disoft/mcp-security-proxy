@@ -28,8 +28,8 @@ if (typeof currentPackageVersion !== "string" || currentPackageVersion.length ==
 if (latestPublishedVersion) {
   assertIncludes(
     migrationGuide,
-    `The latest published prerelease is \`${latestPublishedVersion}\``,
-    `${migrationGuidePath}: latest published prerelease must be ${latestPublishedVersion}`
+    `The latest published ${latestPublishedVersion.includes("-") ? "prerelease" : "release"} is \`${latestPublishedVersion}\``,
+    `${migrationGuidePath}: latest published version must be ${latestPublishedVersion}`
   );
 }
 

@@ -104,7 +104,7 @@ The flag simulates an available reviewer. It does not grant approval. Both runs 
 ## Embed or contribute
 
 All five packages were published to npm with provenance. See the
-[1.9.0 verification record](docs/ops/publications/1.9.0.recovery.json).
+[1.9.1 verification record](docs/ops/publications/1.9.1.publication.json).
 
 | Package | Use it for |
 | --- | --- |

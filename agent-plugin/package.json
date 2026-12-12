@@ -1,6 +1,6 @@
 {
   "name": "mcp-security-proxy-agent-plugin-demo",
-  "version": "1.9.0",
+  "version": "1.9.1",
   "private": true,
   "description": "Runtime dependencies for the MCP Security Proxy Agent Plugins demo.",
   "license": "Apache-2.0",
@@ -8,6 +8,6 @@
     "node": ">=24.0.0"
   },
   "dependencies": {
-    "@0disoft/mcp-security-proxy-cli": "1.9.0"
+    "@0disoft/mcp-security-proxy-cli": "1.9.1"
   }
 }

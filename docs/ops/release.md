@@ -23,7 +23,7 @@ Status: Draft
 
 Implementation direction is TypeScript with pnpm. The current implementation floor is Node.js
 `>=24.0.0`. The published `0.2.0-alpha.2` through `0.2.0-alpha.4` records remain historical evidence,
-while the published `1.9.0` record names npmjs.org, five public packages, their artifact
+while the published `1.9.1` record names npmjs.org, five public packages, their artifact
 names, and npm Trusted Publisher ownership. The package names were initialized with the bootstrap
 marker before the first OIDC product release.
 

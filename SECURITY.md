@@ -5,7 +5,7 @@ Status: Draft
 ## Supported Versions
 
 Security triage covers the current stable release,
-[1.9.0](docs/ops/publications/1.9.0.recovery.json), and main.
+[1.9.1](docs/ops/publications/1.9.1.publication.json), and main.
 Earlier prereleases have no separate backport commitment. See the [release policy](docs/ops/release.md).
 The proxy enforces the MCP protocol boundary. It cannot sandbox the upstream process.
 Use public issues for non-sensitive defects with synthetic reproductions only.

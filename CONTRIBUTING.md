@@ -23,8 +23,8 @@ sandbox, malware scanner, or hosted control plane.
   an explicit decision.
 - Do not store or log raw secrets, environment values, prompts, or tool arguments.
 - Keep stdout reserved for MCP protocol frames in live `run` mode.
-- Follow the [release policy](docs/ops/release.md). Check the [approved package set](docs/ops/release-records/1.9.0.approved.release.json)
-  for package names, artifact names and publishing ownership. Use the [publication recovery record](docs/ops/publications/1.9.0.recovery.json)
+- Follow the [release policy](docs/ops/release.md). Check the [approved package set](docs/ops/release-records/1.9.1.approved.release.json)
+  for package names, artifact names and publishing ownership. Use the [publication receipt](docs/ops/publications/1.9.1.publication.json)
   for the registry and published versions. A checkout alone does not establish publication.
 - Report vulnerabilities privately through [SECURITY.md](SECURITY.md). Public issues may contain only non-sensitive examples.
 

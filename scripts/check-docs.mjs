@@ -652,7 +652,7 @@ function checkQuickStartDocs() {
 
 function checkPublicationGuidance() {
   const failures = [];
-  const receiptPath = "docs/ops/publications/1.9.0.recovery.json";
+  const receiptPath = "docs/ops/publications/1.9.1.publication.json";
   const receipt = JSON.parse(readFileSync(receiptPath, "utf8"));
   const release = JSON.parse(readFileSync(receipt.releaseRecord, "utf8"));
   const lock = JSON.parse(readFileSync("agent-plugin/package-lock.json", "utf8"));
@@ -669,14 +669,14 @@ function checkPublicationGuidance() {
     }
   }
   if (
-    receipt.recovery?.exitCode !== 0 ||
+    receipt.status !== "completed" ||
     receipt.tag !== "v" + receipt.releaseVersion ||
     receipt.packages.length !== 5 ||
     release.status !== "approved" ||
     receipt.registryTarget !== release.registryTarget.split(" ")[0] ||
     receipt.releaseVersion !== release.releaseVersion
   ) {
-    failures.push("Lifecycle guidance requires a matching approved release and publication recovery record");
+    failures.push("Lifecycle guidance requires a matching approved release and publication receipt");
   }
   for (const [file, required] of [
     ["SECURITY.md", [receiptPath, "advisories/new", "privately"]],

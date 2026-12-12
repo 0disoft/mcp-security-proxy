@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "mcp-security-proxy",
-  "version": "1.9.0",
+  "version": "1.9.1",
   "description": "Installable Agent Plugins demo for the deny-by-default MCP Security Proxy.",
   "homepage": "https://github.com/0disoft/mcp-security-proxy#readme",
   "repository": "https://github.com/0disoft/mcp-security-proxy",
