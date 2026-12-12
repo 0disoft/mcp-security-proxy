@@ -43,29 +43,42 @@ export function isJsonRpcRequest(value: unknown): value is JsonRpcRequest | Json
     return false;
   }
 
-  return value["jsonrpc"] === "2.0" && typeof value["method"] === "string";
+  return (
+    value["jsonrpc"] === "2.0" &&
+    typeof value["method"] === "string" &&
+    (!("id" in value) || isJsonRpcId(value["id"])) &&
+    !("result" in value) &&
+    !("error" in value)
+  );
 }
 
 export function isJsonRpcResponse(value: unknown): value is JsonRpcResponse {
-  return (
-    isRecord(value) &&
-    value["jsonrpc"] === "2.0" &&
-    !("method" in value) &&
-    "id" in value &&
-    ("result" in value || "error" in value)
-  );
+  if (!isRecord(value) || value["jsonrpc"] !== "2.0" || "method" in value || !isJsonRpcId(value["id"])) {
+    return false;
+  }
+
+  if ("result" in value) {
+    return !("error" in value);
+  }
+
+  const error = value["error"];
+  return isRecord(error) && typeof error["code"] === "number" && typeof error["message"] === "string";
 }
 
 export function isJsonRpcErrorResponse(
   value: JsonRpcEnvelope
 ): value is Extract<JsonRpcResponse, { readonly error: JsonRpcErrorObject }> {
-  return "error" in value;
+  return isJsonRpcResponse(value) && "error" in value;
 }
 
 export function getRequestMethod(value: unknown): string | undefined {
   return isJsonRpcRequest(value) ? value.method : undefined;
 }
 
+function isJsonRpcId(value: unknown): value is JsonRpcId {
+  return value === null || typeof value === "string" || Number.isSafeInteger(value);
+}
+
 function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
-  return typeof value === "object" && value !== null;
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
