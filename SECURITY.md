@@ -38,3 +38,13 @@ credentials, reporter identities, embargoed bypass details, or exploit corpus da
 - Add regression fixtures for confirmed bypasses using synthetic data only.
 - Update documentation when a security boundary or limitation was unclear.
 
+
+## Stable review policy
+
+Before 1.0 review, 0disoft must demonstrate private intake, reproduction with
+synthetic data, severity triage and a coordinated fix or mitigation. Prioritize
+critical and high reports before promotion. Coordinate disclosure with the reporter
+and publish affected and fixed versions and safe upgrade or rollback guidance after
+remediation. Once 1.x ships, support the latest 1.x patch on the current minor
+line. Older lines require explicit support decisions. This policy sets no guaranteed
+response time. See the [stable review gate](docs/ops/stable-review.md).

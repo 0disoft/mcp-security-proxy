@@ -21,7 +21,7 @@
   "messages": {
     "extractorMessageReporting": {
       "ae-missing-release-tag": {
-        "logLevel": "none",
+        "logLevel": "error",
         "addToApiReportFile": false
       },
       "ae-forgotten-export": {

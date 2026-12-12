@@ -1,6 +1,9 @@
+/** @public */
 export const POLICY_SCHEMA_VERSION = "msp.policy.v1" as const;
 
+/** @public */
 export const POLICY_ACTIONS = ["allow", "deny", "approval_required"] as const;
+/** @public */
 export const CAPABILITIES = [
   "file-read",
   "file-write",
@@ -12,10 +15,14 @@ export const CAPABILITIES = [
   "workflow",
   "unknown"
 ] as const;
+/** @public */
 export const AUDIT_DESTINATIONS = ["file", "stdout"] as const;
+/** @public */
 export const AUDIT_FAILURE_ACTIONS = ["fail_closed", "warn_and_continue"] as const;
+/** @public */
 export const REDACTION_DETECTOR_KINDS = ["secret_like", "environment_value", "path", "prompt"] as const;
 
+/** @public */
 export const MVP_ALLOWED_METHODS = [
   "initialize",
   "notifications/initialized",
@@ -24,37 +31,48 @@ export const MVP_ALLOWED_METHODS = [
   "tools/call"
 ] as const;
 
+/** @public */
 export type PolicySchemaVersion = typeof POLICY_SCHEMA_VERSION;
+/** @public */
 export type MvpAllowedMethod = (typeof MVP_ALLOWED_METHODS)[number];
+/** @public */
 export type PolicyAction = (typeof POLICY_ACTIONS)[number];
+/** @public */
 export type DefaultAction = "deny";
 
+/** @public */
 export type Capability = (typeof CAPABILITIES)[number];
 
+/** @public */
 export interface MethodPolicy {
   readonly allowedMethods: readonly string[];
   readonly denyUnsupported: boolean;
 }
 
+/** @public */
 export interface PathRule {
   readonly allowedRoots?: readonly string[];
   readonly deniedRoots?: readonly string[];
 }
 
+/** @public */
 export interface CommandRule {
   readonly executable: string;
   readonly argv?: readonly string[];
 }
 
+/** @public */
 export interface NetworkRule {
   readonly domains?: readonly string[];
   readonly ips?: readonly string[];
 }
 
+/** @public */
 export interface SecretRule {
   readonly labels: readonly string[];
 }
 
+/** @public */
 export interface PolicyRule {
   readonly id: string;
   readonly action: PolicyAction;
@@ -67,6 +85,7 @@ export interface PolicyRule {
   readonly secrets?: SecretRule;
 }
 
+/** @public */
 export interface AuditPolicy {
   readonly destination: (typeof AUDIT_DESTINATIONS)[number];
   readonly path?: string;
@@ -75,16 +94,19 @@ export interface AuditPolicy {
   readonly includeFullPaths: false;
 }
 
+/** @public */
 export interface RedactionDetector {
   readonly id: string;
   readonly kind: (typeof REDACTION_DETECTOR_KINDS)[number];
   readonly replacement: string;
 }
 
+/** @public */
 export interface RedactionPolicy {
   readonly detectors: readonly RedactionDetector[];
 }
 
+/** @public */
 export interface ServerProfile {
   readonly id: string;
   readonly defaultAction: DefaultAction;
@@ -92,6 +114,7 @@ export interface ServerProfile {
   readonly audit: AuditPolicy;
 }
 
+/** @public */
 export interface PolicyDocument {
   readonly schemaVersion: PolicySchemaVersion;
   readonly defaultAction: DefaultAction;
@@ -100,6 +123,7 @@ export interface PolicyDocument {
   readonly redaction?: RedactionPolicy;
 }
 
+/** @public */
 export function createDenyByDefaultPolicy(profileId = "default"): PolicyDocument {
   return {
     schemaVersion: POLICY_SCHEMA_VERSION,

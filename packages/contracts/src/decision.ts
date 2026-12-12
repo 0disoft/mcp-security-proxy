@@ -1,7 +1,9 @@
 import type { Capability, PolicyAction } from "./policy.js";
 
+/** @public */
 export const DECISION_SCHEMA_VERSION = "msp.decision.v1" as const;
 
+/** @public */
 export const DECISION_REASON_CODES = [
   "jsonrpc.invalid",
   "jsonrpc.frame_too_large",
@@ -37,10 +39,14 @@ export const DECISION_REASON_CODES = [
   "runtime.upstream_stderr"
 ] as const;
 
+/** @public */
 export type DecisionSchemaVersion = typeof DECISION_SCHEMA_VERSION;
+/** @public */
 export type DecisionAction = PolicyAction;
+/** @public */
 export type DecisionReasonCode = (typeof DECISION_REASON_CODES)[number];
 
+/** @public */
 export interface DecisionEvidence {
   readonly code: DecisionReasonCode;
   readonly ruleId?: string;
@@ -49,23 +55,27 @@ export interface DecisionEvidence {
   readonly reason: string;
 }
 
+/** @public */
 export interface PolicyDecision {
   readonly schemaVersion: DecisionSchemaVersion;
   readonly action: DecisionAction;
   readonly evidence: readonly DecisionEvidence[];
 }
 
+/** @public */
 export interface NormalizedMcpMethod {
   readonly method: string;
   readonly supported: boolean;
 }
 
+/** @public */
 export interface NormalizedToolDescriptor {
   readonly name: string;
   readonly description?: string;
   readonly capabilities: readonly Capability[];
 }
 
+/** @public */
 export interface NormalizedToolCall {
   readonly toolName: string;
   readonly method: "tools/call";
@@ -73,6 +83,7 @@ export interface NormalizedToolCall {
   readonly argumentFacts: readonly ArgumentFact[];
 }
 
+/** @public */
 export type ArgumentFact =
   | { readonly kind: "path"; readonly value: string }
   | { readonly kind: "command"; readonly executable: string; readonly argv: readonly string[] }

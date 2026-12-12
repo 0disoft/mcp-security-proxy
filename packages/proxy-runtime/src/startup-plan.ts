@@ -1,5 +1,6 @@
 import type { PolicyDocument } from "@0disoft/mcp-security-proxy-contracts";
 
+/** @public */
 export interface ProxyStartupPlanInput {
   readonly profileId: string;
   readonly policy: PolicyDocument;
@@ -7,6 +8,7 @@ export interface ProxyStartupPlanInput {
   readonly auditDestination: string;
 }
 
+/** @public */
 export interface ProxyStartupPlan {
   readonly profileId: string;
   readonly upstreamExecutable: string;
@@ -15,6 +17,7 @@ export interface ProxyStartupPlan {
   readonly supportedMethods: readonly string[];
 }
 
+/** @public */
 export function createProxyStartupPlan(input: ProxyStartupPlanInput): ProxyStartupPlan {
   const [upstreamExecutable, ...upstreamArgv] = input.upstreamCommand;
   if (!upstreamExecutable) {

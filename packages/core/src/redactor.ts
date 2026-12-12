@@ -1,5 +1,6 @@
 import type { RedactionPolicy, RedactionSummary } from "@0disoft/mcp-security-proxy-contracts";
 
+/** @public */
 export interface RedactionResult {
   readonly value: string;
   readonly summary: RedactionSummary;
@@ -32,6 +33,7 @@ const builtInPatternFamilies: Readonly<Record<RedactionKind, readonly RegExp[]>>
   prompt: promptLikePatterns
 };
 
+/** @public */
 export function redactText(value: string, options: RedactionPolicy | string = "[REDACTED]"): RedactionResult {
   const detectors = resolveDetectors(options);
   const counts: Record<string, number> = {};

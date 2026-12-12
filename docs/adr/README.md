@@ -31,6 +31,7 @@ Track durable architecture decisions for MCP Security Proxy.
 - 0014: Gemini host approval policy
 - [0015: host registration ownership](0015-host-registration-ownership.md)
 - [0016: HTTP demand review](0016-http-demand-review.md)
+- [0017: local Node REPL review](0017-node-repl-review.md)
 
 ## Review Blockers
 

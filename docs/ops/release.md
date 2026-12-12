@@ -163,3 +163,18 @@ their transformed manifests and file allowlists, and removes them without publis
   record, Trusted Publisher ownership, local validation, or hosted release preflight is missing.
 - Remaining operational risk: registry smoke runs after immutable versions exist. A detected bad
   publication must be deprecated and replaced with a new version rather than overwritten.
+
+## Host review evidence
+
+Node.js 24.11.1 REPL supports a local operator transcript for one synthetic tool
+under [ADR 0017](../adr/0017-node-repl-review.md). It is a compatibility example
+outside the published CLI. No editor, remote identity, persistence, general tool
+approval or assistive device certification is included. Keep hostApprovalUx excluded
+from package records unless separately reviewed.
+
+## Stable review
+
+Apply the [1.0.0 review gate](stable-review.md) to the exact commit before
+proposing stable approval. The current alpha line lacks the required beta cycle.
+The installed consumer exercise in package-surface replays the alpha.1 policy
+migration and rejects an incompatible policy. It does not prove a completed beta cycle.

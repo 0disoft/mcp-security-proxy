@@ -171,3 +171,14 @@ security-hardening changes below.
 - Package artifacts drift from documented public API.
 - Policy, audit, output, or exit-code compatibility changes lack migration notes.
 - Migration examples include secret-like values or captured sensitive payloads.
+
+## API review 40dd19c78a7dd59222113f8a0b9a4778be4262af132d78b4551dcfcf1c1ffbf1
+
+Impact: baseline — alpha.5 signatures remain unchanged. Explicit @public tags mark the beta review surface.
+Migration: keep existing imports. The alpha.1 local-dev policy is replayed by package-surface against installed tarballs. For live stdio move the audit destination from stdout to a separate file with a local path. The change is additive for this policy and preserves public read and private deny decisions. Removing required defaultAction is incompatible (major) and the consumer rejects that fixture.
+Rollback: restore the previous package set and policy together. Never use stdout for audit in a live MCP session.
+
+For changed reports, review the five reports together. Append a new API review using the
+digest printed by api-report and the major, minor or patch impact from semver.md. Include
+consumer actions, decision and redaction effects, and rollback. A matching digest proves
+the review covers that exact report set. Maintainers verify the classification.

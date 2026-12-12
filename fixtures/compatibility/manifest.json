@@ -3,6 +3,12 @@
   "target": "local-stdio-mvp",
   "transport": "stdio",
   "fixtureSource": "synthetic-local",
+  "approvalHost": {
+    "id": "node-repl-local",
+    "node": "24.11.1",
+    "harness": "scripts/check-repl-review.mjs",
+    "scope": "synthetic-one-shot"
+  },
   "targets": [
     {
       "id": "local-stdio-mvp",

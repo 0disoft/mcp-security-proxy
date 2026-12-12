@@ -1,5 +1,6 @@
 import type { Capability, PolicyRule } from "@0disoft/mcp-security-proxy-contracts";
 
+/** @public */
 export function toolHasNonDenyPolicyCoverage(
   rules: readonly PolicyRule[],
   toolName: string,

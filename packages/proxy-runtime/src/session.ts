@@ -31,6 +31,7 @@ import {
 } from "@0disoft/mcp-security-proxy-mcp-adapter";
 import { AuditCorrelator, type PendingAuditCorrelation } from "./audit-correlation.js";
 
+/** @public */
 export interface ProxySessionOptions {
   readonly policy: PolicyDocument;
   readonly profileId: string;
@@ -43,6 +44,7 @@ export interface ProxySessionOptions {
   readonly auditCorrelator?: AuditCorrelator;
 }
 
+/** @public */
 export interface ApprovalRequest {
   readonly approvalId: string;
   readonly profileId: string;
@@ -51,13 +53,16 @@ export interface ApprovalRequest {
   readonly signal: AbortSignal;
 }
 
+/** @public */
 export interface ApprovalResult {
   readonly approved: boolean;
   readonly reason?: string;
 }
 
+/** @public */
 export type ApprovalHook = (request: ApprovalRequest) => ApprovalResult | Promise<ApprovalResult>;
 
+/** @public */
 export interface ProxyFrameResult {
   readonly forwardLine?: string;
   readonly responseLine?: string;
@@ -96,6 +101,7 @@ const jsonRpcRequestEnvelopeKeys = new Set(["jsonrpc", "id", "method", "params"]
 const jsonRpcResponseEnvelopeKeys = new Set(["jsonrpc", "id", "result", "error"]);
 const toolCallParamKeys = new Set(["name", "arguments"]);
 
+/** @public */
 export class ProxySession {
   private readonly pendingRequestMethods = new Map<string, PendingRequestState>();
   private readonly pendingServerOriginMethods = new Map<string, PendingRequestState>();
@@ -943,6 +949,7 @@ export class ProxySession {
   }
 }
 
+/** @public */
 export function createProxySession(options: ProxySessionOptions): ProxySession {
   return new ProxySession(options);
 }

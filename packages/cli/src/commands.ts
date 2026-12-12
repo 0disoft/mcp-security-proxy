@@ -22,20 +22,24 @@ import type { Readable, Writable } from "node:stream";
 import type { OpsFeatureFlagController, OpsFeatureFlagControllerOptions } from "./ops-feature-flags.js";
 import type { PolicyFileReloadOptions } from "./policy-file-reloader.js";
 
+/** @public */
 export type CommandName = "run" | "config-snippet" | "check-policy" | "inspect-tools" | "eval-call";
 
+/** @public */
 export interface CommandContract {
   readonly name: CommandName;
   readonly description: string;
   readonly forwardsToolCalls: boolean;
 }
 
+/** @public */
 export interface CliIo {
   readonly readTextFile: (path: string) => string;
   readonly stdout: (line: string) => void;
   readonly stderr: (line: string) => void;
 }
 
+/** @public */
 export interface CliRunIo extends CliIo {
   readonly clientInput: Readable;
   readonly mcpOutput: Writable;
@@ -49,6 +53,7 @@ export interface CliRunIo extends CliIo {
   ) => Promise<OpsFeatureFlagController>;
 }
 
+/** @public */
 export interface CliResult {
   readonly exitCode: number;
 }
@@ -93,6 +98,7 @@ const allowedFlagsByCommand: Readonly<Record<CommandName, ReadonlySet<string>>> 
   "eval-call": new Set(["policy", "input", "profile", "approval-hook", "json", "help"])
 };
 
+/** @public */
 export function createCommandRegistry(): readonly CommandContract[] {
   return [
     {
@@ -123,6 +129,7 @@ export function createCommandRegistry(): readonly CommandContract[] {
   ];
 }
 
+/** @public */
 export function runCli(argv: readonly string[], io: CliIo): CliResult {
   const parsed = parseArgs(argv);
   if (isHelpRequest(parsed)) {
@@ -168,6 +175,7 @@ export function runCli(argv: readonly string[], io: CliIo): CliResult {
   }
 }
 
+/** @public */
 export async function runCliAsync(argv: readonly string[], io: CliRunIo): Promise<CliResult> {
   const parsed = parseArgs(argv);
   if (isHelpRequest(parsed)) {

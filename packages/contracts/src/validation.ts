@@ -23,6 +23,7 @@ import { DECISION_SCHEMA_VERSION, type ArgumentFact, type NormalizedToolCall } f
 import { AUDIT_EVENT_SCHEMA_VERSION } from "./audit.js";
 import { OPS_EVENT_SCHEMA_VERSION } from "./ops.js";
 
+/** @public */
 export type ValidationResult<T> =
   | {
       readonly ok: true;
@@ -34,6 +35,7 @@ export type ValidationResult<T> =
       readonly errors: readonly string[];
     };
 
+/** @public */
 export function parsePolicyDocumentJson(text: string): ValidationResult<PolicyDocument> {
   let parsed: unknown;
   try {
@@ -51,6 +53,7 @@ const auditDestinations = new Set<string>(AUDIT_DESTINATIONS);
 const auditFailureActions = new Set<string>(AUDIT_FAILURE_ACTIONS);
 const redactionDetectorKinds = new Set<string>(REDACTION_DETECTOR_KINDS);
 
+/** @public */
 export function validatePolicyDocument(value: unknown): ValidationResult<PolicyDocument> {
   const errors: string[] = [];
   if (!isRecord(value)) {
@@ -88,6 +91,7 @@ export function validatePolicyDocument(value: unknown): ValidationResult<PolicyD
   return valid(document);
 }
 
+/** @public */
 export function validateNormalizedToolCall(value: unknown): ValidationResult<NormalizedToolCall> {
   const errors: string[] = [];
   if (!isRecord(value)) {
@@ -116,6 +120,7 @@ export function validateNormalizedToolCall(value: unknown): ValidationResult<Nor
   });
 }
 
+/** @public */
 export function validateToolListCapture(value: unknown): ValidationResult<{
   readonly tools: readonly { readonly name: string; readonly description?: string }[];
 }> {
@@ -153,6 +158,7 @@ export function validateToolListCapture(value: unknown): ValidationResult<{
   });
 }
 
+/** @public */
 export function knownSchemaVersions(): readonly string[] {
   return [POLICY_SCHEMA_VERSION, DECISION_SCHEMA_VERSION, AUDIT_EVENT_SCHEMA_VERSION, OPS_EVENT_SCHEMA_VERSION];
 }

@@ -8,14 +8,17 @@ import { ErrorCode, ProviderEvents, type EventDetails, type Logger } from "@open
 
 export const OPS_METRICS_ENABLED_FLAG = "mcp.ops.metrics.enabled";
 
+/** @public */
 export type OpsFeatureFlagReloadFailure = "evaluation_failed" | "snapshot_reload_failed";
 
+/** @public */
 export interface OpsFeatureFlagControllerOptions {
   readonly path: string;
   readonly onConfigurationChanged?: (enabled: boolean) => void;
   readonly onReloadFailure?: (reason: OpsFeatureFlagReloadFailure) => void;
 }
 
+/** @public */
 export interface OpsFeatureFlagController {
   isOpsMetricsEnabled(): boolean;
   close(): Promise<void>;

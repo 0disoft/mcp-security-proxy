@@ -4,6 +4,7 @@ import { basename, dirname, resolve } from "node:path";
 import { parsePolicyDocumentJson, type AuditPolicy, type PolicyDocument } from "@0disoft/mcp-security-proxy-contracts";
 import type { PolicyReloadSource, PolicyReloadUpdate } from "@0disoft/mcp-security-proxy-runtime";
 
+/** @public */
 export interface PolicyFileReloadOptions {
   readonly policyPath: string;
   readonly profileId: string;

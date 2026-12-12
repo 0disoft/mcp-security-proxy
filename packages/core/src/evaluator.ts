@@ -16,6 +16,7 @@ import {
   secretRuleMatches
 } from "./matchers.js";
 
+/** @public */
 export interface EvaluateToolCallOptions {
   readonly policy: PolicyDocument;
   readonly profileId: string;
@@ -23,6 +24,7 @@ export interface EvaluateToolCallOptions {
   readonly approvalHookAvailable?: boolean;
 }
 
+/** @public */
 export function evaluateToolCall(options: EvaluateToolCallOptions): PolicyDecision {
   const profile = options.policy.profiles.find((item) => item.id === options.profileId);
   if (!profile) {
