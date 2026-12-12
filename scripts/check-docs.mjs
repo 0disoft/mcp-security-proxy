@@ -529,8 +529,12 @@ function checkProcessContainmentDocs() {
       failures.push(`${windowsSourcePath}: missing Windows containment source phrase: ${phrase}`);
     }
   }
+  const protocolPath = "packages/cli/src/posix-guardian-protocol.ts";
+  const protocolSource = readFileSync(join(root, protocolPath), "utf8");
+  if (!protocolSource.includes("msp.posix-process-guardian.v1")) {
+    failures.push(`${protocolPath}: missing POSIX guardian source phrase: msp.posix-process-guardian.v1`);
+  }
   for (const phrase of [
-    "msp.posix-process-guardian.v1",
     "detached: true",
     "process.kill(-pid, signal)",
     'signalUpstreamProcessGroup("SIGTERM")',
