@@ -84,3 +84,6 @@ jobs:
 
       - name: Verify upstream process-tree shutdown
         run: pnpm run process-tree-smoke
+
+      - name: Measure platform-specific session budgets
+        run: pnpm run performance-smoke

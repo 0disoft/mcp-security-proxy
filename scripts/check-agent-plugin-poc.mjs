@@ -16,6 +16,8 @@ const plugin = readJson(pluginPath);
 const mcp = readJson(mcpPath);
 const runtimePackage = readJson(runtimePackagePath);
 const policy = readJson(policyPath);
+const lock = readJson("agent-plugin/package-lock.json");
+const guide = readFileSync(join(root, pluginRoot, "README.md"), "utf8");
 const packageManifest = readJson("packages/cli/package.json");
 
 assertExactKeys(pluginPath, plugin, ["$schema", "description", "homepage", "license", "name", "repository", "version"]);
@@ -27,6 +29,17 @@ if (plugin.name !== "mcp-security-proxy") {
 }
 if (plugin.version !== packageManifest.version || runtimePackage.version !== packageManifest.version) {
   failures.push(`${pluginPath}: plugin and runtime package versions must match packages/cli/package.json`);
+}
+const cli = packageManifest.name;
+const version = plugin.version;
+if (
+  lock.version !== version ||
+  lock.packages?.[""]?.version !== version ||
+  lock.packages?.[""]?.dependencies?.[cli] !== version ||
+  lock.packages?.["node_modules/" + cli]?.version !== version ||
+  !guide.includes("Demo version: `" + version + "`.")
+) {
+  failures.push("Agent Plugin README and lockfile must match the pinned CLI version");
 }
 if (plugin.license !== packageManifest.license || runtimePackage.license !== packageManifest.license) {
   failures.push(`${pluginPath}: plugin and runtime package licenses must match packages/cli/package.json`);

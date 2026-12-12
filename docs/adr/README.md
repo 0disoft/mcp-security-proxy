@@ -27,6 +27,10 @@ Track durable architecture decisions for MCP Security Proxy.
 - 0010: Gemini CLI configuration adapter
 - 0011: second external MCP server target
 - 0012: atomic live policy reload
+- 0013: OpenFeature ops metrics boundary
+- 0014: Gemini host approval policy
+- [0015: host registration ownership](0015-host-registration-ownership.md)
+- [0016: HTTP demand review](0016-http-demand-review.md)
 
 ## Review Blockers
 

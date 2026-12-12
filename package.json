@@ -23,7 +23,7 @@
     "lint": "oxlint packages scripts --deny-warnings --report-unused-disable-directives",
     "migration-check": "pnpm build && node scripts/check-migration-notes.mjs",
     "package-surface": "pnpm build && node scripts/check-package-surface.mjs && node scripts/check-package-consumer.mjs",
-    "performance-smoke": "pnpm build && node scripts/check-performance-budget.mjs",
+    "performance-smoke": "pnpm build && node scripts/check-performance-budget.mjs && node --expose-gc scripts/measure-session.mjs",
     "process-tree-smoke": "pnpm build && node scripts/check-process-tree-smoke.mjs",
     "registry-smoke": "node scripts/check-registry-packages.mjs",
     "release-readiness": "node --test scripts/import-publication-receipt.test.mjs && node scripts/check-release-readiness.mjs && node scripts/check-publication-records.mjs && node scripts/check-npm-bootstrap-plan.mjs && node scripts/prepare-npm-bootstrap-artifacts.mjs --dry-run",
@@ -36,14 +36,14 @@
     "typecheck": "pnpm build && pnpm -r typecheck"
   },
   "devDependencies": {
-    "@microsoft/api-extractor": "7.58.9",
+    "@microsoft/api-extractor": "7.61.0",
     "@types/node": "^24.10.2",
     "ajv": "8.18.0",
     "ajv-formats": "3.0.1",
     "oxlint": "1.74.0",
     "prettier": "3.9.5",
     "typescript": "^5.9.3",
-    "vitest": "^4.0.16",
+    "vitest": "^4.1.12",
     "yaml": "2.9.0"
   }
 }

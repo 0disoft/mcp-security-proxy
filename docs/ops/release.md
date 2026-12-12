@@ -27,6 +27,12 @@ while the published `0.2.0-alpha.5` record names npmjs.org, five public packages
 names, and npm Trusted Publisher ownership. The package names were initialized with the bootstrap
 marker before the first OIDC product release.
 
+## Agent Plugin scope
+
+The [demo lifecycle](../../agent-plugin/README.md) is separate from the npm release.
+Keep agentPlugin excluded in new records. Historical records cover only their listed
+artifacts and do not certify the demo.
+
 ## Public Release Readiness
 
 Before publishing any public product artifact, an approved release record must name:

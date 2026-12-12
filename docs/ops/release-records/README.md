@@ -46,7 +46,10 @@ When a scope is `included`, the release record must use different tracked eviden
 implementation, approval decision, fixture coverage, or operational support for that included
 scope.
 
-The required release scope keys are `mcpSdkDependency`, `httpTransport`, `hostApprovalUx`, and
+The demo-only `agentPlugin` is excluded in new records. The five historical alpha receipts
+predate this field and retain their original scope.
+
+The required release scope keys are `agentPlugin`, `mcpSdkDependency`, `httpTransport`, `hostApprovalUx`, and
 `externalMcpFixture`.
 
 Use `docs/adr/0008-runtime-mcp-sdk-boundary.md` for future records whose

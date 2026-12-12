@@ -23,8 +23,10 @@ sandbox, malware scanner, or hosted control plane.
   an explicit decision.
 - Do not store or log raw secrets, environment values, prompts, or tool arguments.
 - Keep stdout reserved for MCP protocol frames in live `run` mode.
-- Leave public package names, registry targets, and release artifact names as `UNDECIDED` until an
-  ADR or release record decides them.
+- Follow the [release policy](docs/ops/release.md). Check the [approved package set](docs/ops/release-records/0.2.0-alpha.5.approved.release.json)
+  for package names, artifact names and publishing ownership. Use the [publication receipt](docs/ops/publications/0.2.0-alpha.5.publication.json)
+  for the registry and published versions. A checkout alone does not establish publication.
+- Report vulnerabilities privately through [SECURITY.md](SECURITY.md). Public issues may contain only non-sensitive examples.
 
 ## Required Evidence
 
