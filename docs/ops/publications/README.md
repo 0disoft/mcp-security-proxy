@@ -74,3 +74,13 @@ is committed under this directory.
 
 Publication records must contain public registry metadata only. Never include npm credentials,
 cookies, private logs, raw package contents, or local npm configuration.
+
+## 1.9.0 registry propagation
+
+[The recovery record](1.9.0.recovery.json) documents a failed Release run after
+five successful uploads. The registry had not exposed every package before the
+automatic smoke deadline. The same exact-version check passed after propagation.
+The tarball digests and provenance subjects were checked against the immutable
+tag and GitHub Release was created separately. The artifact was never republished.
+This is independent evidence, outside the automated v2 receipt series, because
+a failed run cannot satisfy the successful Release run requirement.

@@ -43,7 +43,7 @@ Migration notes must include:
 
 ## Release 1.9.0
 
-The approved `1.9.0` candidate includes the following changes since the last
+The latest published release is `1.9.0`. The approved `1.9.0` candidate includes the following changes since the last
 published alpha. The intervening milestones below refer to source development.
 Upgrade the five packages as one set. Review v1 to v2 changes before switching.
 

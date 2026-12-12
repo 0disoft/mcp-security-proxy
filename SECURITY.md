@@ -4,8 +4,8 @@ Status: Draft
 
 ## Supported Versions
 
-Security triage covers the latest published 0.2.0-alpha prerelease,
-[0.2.0-alpha.5](docs/ops/publications/0.2.0-alpha.5.publication.json), and main.
+Security triage covers the current stable release,
+[1.9.0](docs/ops/publications/1.9.0.recovery.json), and main.
 Earlier prereleases have no separate backport commitment. See the [release policy](docs/ops/release.md).
 The proxy enforces the MCP protocol boundary. It cannot sandbox the upstream process.
 Use public issues for non-sensitive defects with synthetic reproductions only.
@@ -45,6 +45,6 @@ Before 1.0 review, 0disoft must demonstrate private intake, reproduction with
 synthetic data, severity triage and a coordinated fix or mitigation. Prioritize
 critical and high reports before promotion. Coordinate disclosure with the reporter
 and publish affected and fixed versions and safe upgrade or rollback guidance after
-remediation. Once 1.x ships, support the latest 1.x patch on the current minor
+remediation. For 1.x, support the latest 1.x patch on the current minor
 line. Older lines require explicit support decisions. This policy sets no guaranteed
 response time. See the [stable review gate](docs/ops/stable-review.md).

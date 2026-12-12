@@ -19,17 +19,18 @@ const policy = readJson(policyPath);
 const lock = readJson("agent-plugin/package-lock.json");
 const guide = readFileSync(join(root, pluginRoot, "README.md"), "utf8");
 const packageManifest = readJson("packages/cli/package.json");
-// The excluded demo installs a public CLI. Until publication the workspace
-// candidate has no registry integrity hash and must not replace that pin.
-const currentReceipt = "docs/ops/publications/" + packageManifest.version + ".publication.json";
-const publishing = packageManifest.version === "1.9.0" && !existsSync(currentReceipt);
-const receipt = readJson(publishing ? "docs/ops/publications/0.2.0-alpha.5.publication.json" : currentReceipt);
-if (!publishing && packageManifest.version !== plugin.version) {
+const recovered = packageManifest.version === "1.9.0";
+const receipt = readJson(
+  "docs/ops/publications/" + packageManifest.version + (recovered ? ".recovery.json" : ".publication.json")
+);
+if (packageManifest.version !== plugin.version) {
   failures.push("The published CLI and demo versions must match");
 }
 const published = receipt.packages.find((item) => item.name === packageManifest.name);
 if (
-  receipt.status !== "completed" ||
+  (recovered ? receipt.recovery?.exitCode !== 0 : receipt.status !== "completed") ||
+  receipt.tag !== "v" + receipt.releaseVersion ||
+  receipt.packages.length !== 5 ||
   receipt.releaseVersion !== plugin.version ||
   published?.version !== plugin.version ||
   !published.integrity ||

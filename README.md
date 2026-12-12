@@ -104,8 +104,8 @@ Still intentionally narrow:
 - opt-in one-time POSIX terminal approvals with `run --approval-ui terminal`
 - streaming `audit summary`, `audit tail` and `audit explain` plus optional log rotation
 - [CLI options and examples](docs/cli/command-contract.md)
-- the five `0.2.0-alpha.5` packages are published to npm with provenance; the exact publication
-  receipt and post-publication registry evidence are tracked under `docs/ops/publications/`
+- the five `1.9.0` packages are published to npm with provenance; see the
+  [post-publication verification](docs/ops/publications/1.9.0.recovery.json)
 - product packages intentionally remain MCP SDK-free; pinned SDKs are used only as isolated
   external compatibility clients
 
@@ -132,8 +132,8 @@ are documented in SECURITY.md.
 
 Implementation direction is TypeScript with pnpm, recorded in
 docs/adr/0004-implementation-stack-direction.md. The current scaffold targets Node.js `>=24.0.0`
-and keeps the root workspace and testkit private. The published `0.2.0-alpha.5` release record names
-the five public npm packages and artifact boundaries, and the matching publication receipt records
+and keeps the root workspace and testkit private. The published `1.9.0` release record names
+the five public npm packages and artifact boundaries, and the recovery record documents
 the completed npm release and provenance checks. ADR 0008 keeps product packages independent from
 MCP SDK runtime dependencies. The pinned external stdio client matrix is recorded in
 docs/adr/0007-external-client-compatibility-matrix.md and backed by tracked JavaScript and Python

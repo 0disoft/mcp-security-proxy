@@ -23,7 +23,7 @@ Status: Draft
 
 Implementation direction is TypeScript with pnpm. The current implementation floor is Node.js
 `>=24.0.0`. The published `0.2.0-alpha.2` through `0.2.0-alpha.4` records remain historical evidence,
-while the published `0.2.0-alpha.5` record names npmjs.org, five public packages, their artifact
+while the published `1.9.0` record names npmjs.org, five public packages, their artifact
 names, and npm Trusted Publisher ownership. The package names were initialized with the bootstrap
 marker before the first OIDC product release.
 
@@ -192,6 +192,6 @@ from package records unless separately reviewed.
 ## Stable review
 
 Apply the [1.0.0 review gate](stable-review.md) to the exact commit before
-proposing stable approval. The current alpha line lacks the required beta cycle.
+proposing stable approval. The 1.9.0 owner exception applies only to its beta history.
 The installed consumer exercise in package-surface replays the alpha.1 policy
 migration and rejects an incompatible policy. It does not prove a completed beta cycle.

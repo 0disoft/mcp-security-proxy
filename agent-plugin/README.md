@@ -37,7 +37,7 @@ allowed call, and the `${PLUGIN_DATA}` audit destination.
 
 ## Lifecycle and host responsibilities
 
-Demo version: `0.2.0-alpha.5`. This is the canonical lifecycle policy for this directory.
+Demo version: `1.9.0`. This is the canonical lifecycle policy for this directory.
 0disoft maintains a demo-only fixture for Agent Plugins schemas 1.0.0, Node.js 24 and
 the exact published CLI pinned here. No specific host, marketplace or production deployment
 is supported. The demo is excluded from the five-package release set. Do not use

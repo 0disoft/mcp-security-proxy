@@ -652,16 +652,31 @@ function checkQuickStartDocs() {
 
 function checkPublicationGuidance() {
   const failures = [];
-  const receiptPath = "docs/ops/publications/0.2.0-alpha.5.publication.json";
+  const receiptPath = "docs/ops/publications/1.9.0.recovery.json";
   const receipt = JSON.parse(readFileSync(receiptPath, "utf8"));
   const release = JSON.parse(readFileSync(receipt.releaseRecord, "utf8"));
+  const lock = JSON.parse(readFileSync("agent-plugin/package-lock.json", "utf8"));
+  for (const { name } of release.publicPackages) {
+    const entry = receipt.packages.find((item) => item.name === name);
+    const installed = lock.packages["node_modules/" + name];
+    if (
+      !entry?.integrity ||
+      entry.integrity !== installed?.integrity ||
+      entry.version !== release.releaseVersion ||
+      installed.version !== entry.version
+    ) {
+      failures.push("Published version or integrity mismatch for " + name);
+    }
+  }
   if (
-    receipt.status !== "completed" ||
+    receipt.recovery?.exitCode !== 0 ||
+    receipt.tag !== "v" + receipt.releaseVersion ||
+    receipt.packages.length !== 5 ||
     release.status !== "approved" ||
     receipt.registryTarget !== release.registryTarget.split(" ")[0] ||
     receipt.releaseVersion !== release.releaseVersion
   ) {
-    failures.push("Lifecycle guidance requires a matching approved release and publication receipt");
+    failures.push("Lifecycle guidance requires a matching approved release and publication recovery record");
   }
   for (const [file, required] of [
     ["SECURITY.md", [receiptPath, "advisories/new", "privately"]],

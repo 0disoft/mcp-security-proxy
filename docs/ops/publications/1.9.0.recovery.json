@@ -1,0 +1,64 @@
+{
+  "kind": "registry propagation recovery",
+  "releaseVersion": "1.9.0",
+  "releaseCommit": "ff1ca0ce0d8f258b64d59d07ead4f2315c6b8753",
+  "releaseRecord": "docs/ops/release-records/1.9.0.approved.release.json",
+  "registryTarget": "npmjs.org",
+  "tag": "v1.9.0",
+  "githubRelease": {
+    "id": 479672460,
+    "html_url": "https://github.com/0disoft/mcp-security-proxy/releases/tag/v1.9.0",
+    "prerelease": false,
+    "published_at": "2026-12-12T17:20:18Z"
+  },
+  "workflow": {
+    "url": "https://github.com/0disoft/mcp-security-proxy/actions/runs/49002249042",
+    "conclusion": "failure",
+    "publishSteps": "All five package uploads succeeded.",
+    "failedStep": "Verify published registry packages",
+    "reason": "Registry returned 404 for mcp-adapter before distribution completed."
+  },
+  "recovery": {
+    "command": "pnpm run registry-smoke -- --version 1.9.0",
+    "exitCode": 0,
+    "observedAt": "2026-12-12T17:20:59.617864+00:00",
+    "result": "Clean installation and live MCP onboarding passed. All five latest tags, tarball SHA-512 digests and provenance subjects matched. GitHub Release created from the existing tag. No republish."
+  },
+  "packages": [
+    {
+      "name": "@0disoft/mcp-security-proxy-contracts",
+      "version": "1.9.0",
+      "publishedAt": "2026-12-12T17:17:19.615Z",
+      "integrity": "sha512-gUyqlkiLiOq4Z+Gvi0kMMa5JHUPG0y+Xjvv3NegS53Qz6+K+n7UA7vCRhqAydKcsp7iAKQIm/5B/8FahD1nSrw==",
+      "attestations": "https://registry.npmjs.org/-/npm/v1/attestations/@0disoft%2fmcp-security-proxy-contracts@1.9.0"
+    },
+    {
+      "name": "@0disoft/mcp-security-proxy-core",
+      "version": "1.9.0",
+      "publishedAt": "2026-12-12T17:17:24.830Z",
+      "integrity": "sha512-1Ku8FWShJIQWU1ZdNpYdF1MdnHvB3sYIncWTemy08eyDKM/O6D7U0sIgt1BvH72W5QR0J2pQFPeuT2tuq8b+/Q==",
+      "attestations": "https://registry.npmjs.org/-/npm/v1/attestations/@0disoft%2fmcp-security-proxy-core@1.9.0"
+    },
+    {
+      "name": "@0disoft/mcp-security-proxy-mcp-adapter",
+      "version": "1.9.0",
+      "publishedAt": "2026-12-12T17:18:50.938Z",
+      "integrity": "sha512-cjyVKLPOuCv9kWWH71BxzwqMjNZHIbVXjSjWvl26GWAjpuZkoH2YKFwmH3LNvkp7MBocJ91dF8j+uvuhTqgbxw==",
+      "attestations": "https://registry.npmjs.org/-/npm/v1/attestations/@0disoft%2fmcp-security-proxy-mcp-adapter@1.9.0"
+    },
+    {
+      "name": "@0disoft/mcp-security-proxy-runtime",
+      "version": "1.9.0",
+      "publishedAt": "2026-12-12T17:18:25.101Z",
+      "integrity": "sha512-3l45qUfWRGOVs6bLUp1p/UpEmvaWVkI3Ww0o+YPukqcgYZMhUnjyro70IW0T1xc0CN6/q/IzpI1rbVEUVOs7cQ==",
+      "attestations": "https://registry.npmjs.org/-/npm/v1/attestations/@0disoft%2fmcp-security-proxy-runtime@1.9.0"
+    },
+    {
+      "name": "@0disoft/mcp-security-proxy-cli",
+      "version": "1.9.0",
+      "publishedAt": "2026-12-12T17:19:30.994Z",
+      "integrity": "sha512-KZzs9oBBDBLJOiUS59F4HywvIW6GGlXzKg3lwjPBBb+IxqDYAhsrMP4jdvcEsQCYKHW0UKU+gG/iunESlxSDYw==",
+      "attestations": "https://registry.npmjs.org/-/npm/v1/attestations/@0disoft%2fmcp-security-proxy-cli@1.9.0"
+    }
+  ]
+}
