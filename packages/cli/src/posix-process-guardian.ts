@@ -54,12 +54,35 @@ export function spawnPosixGuardedUpstream(
   guardian.stdin.on("error", () => undefined);
   guardian.stdin.write(controlFrame);
 
+  const exit = waitForChildExit(guardian);
+  const terminate = createProcessTreeTerminator(guardian, { platform });
   return {
     stdin: guardian.stdin,
     stdout: guardian.stdout,
     stderr: guardian.stderr,
-    exit: waitForChildExit(guardian),
-    kill: createProcessTreeTerminator(guardian, { platform })
+    exit,
+    async kill(force) {
+      // Only the guardian can signal the detached upstream group. Give it time
+      // to escalate before falling back to killing an unresponsive guardian.
+      if (guardian.signalCode != null) return;
+      await terminate(false);
+      if (!force) return;
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      try {
+        const timedOut = await Promise.race([
+          exit.then(
+            () => false,
+            () => false
+          ),
+          new Promise<boolean>((resolve) => {
+            timer = setTimeout(() => resolve(true), forceTerminationDelayMs * 2);
+          })
+        ]);
+        if (timedOut) await terminate(true);
+      } finally {
+        clearTimeout(timer);
+      }
+    }
   };
 }
 

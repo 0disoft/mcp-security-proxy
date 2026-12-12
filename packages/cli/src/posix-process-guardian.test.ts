@@ -1,4 +1,5 @@
-import { EventEmitter } from "node:events";
+import { fileURLToPath } from "node:url";
+import { EventEmitter, once } from "node:events";
 import { PassThrough } from "node:stream";
 import { describe, expect, it, vi } from "vitest";
 import { spawnPosixGuardedUpstream } from "./posix-process-guardian.js";
@@ -70,6 +71,34 @@ describe("POSIX process guardian", () => {
     await expect(upstream.exit).resolves.toBe(0);
   });
 
+  it.skipIf(process.platform === "win32")(
+    "reaps a detached server that ignores SIGTERM on forced shutdown",
+    async () => {
+      const upstream = spawnPosixGuardedUpstream(
+        {
+          executable: process.execPath,
+          argv: [
+            "-e",
+            "process.on('SIGTERM', () => {}); console.log(process.pid); setTimeout(() => process.exit(1), 4000)"
+          ]
+        },
+        {},
+        { shutdownGraceMs: 10 },
+        { guardianEntryPath: fileURLToPath(new URL("../dist/posix-process-guardian.js", import.meta.url)) }
+      );
+      const [line] = await once(upstream.stdout, "data");
+      const pid = Number(line);
+      expect(Number.isSafeInteger(pid) && pid > 1).toBe(true);
+      try {
+        await upstream.kill(true);
+        await upstream.exit;
+        expect(() => process.kill(pid, 0)).toThrow(expect.objectContaining({ code: "ESRCH" }));
+      } finally {
+        cleanupServer(pid);
+      }
+    }
+  );
+
   it("refuses to create the POSIX guardian on Windows", () => {
     const spawnGuardian = vi.fn();
 
@@ -106,4 +135,12 @@ class FakeGuardian extends EventEmitter {
   readonly pid = 4312;
   exitCode: number | null = null;
   readonly kill = vi.fn(() => true);
+}
+
+function cleanupServer(pid: number): void {
+  try {
+    process.kill(pid, "SIGKILL");
+  } catch (error) {
+    if (!(error instanceof Error && "code" in error && error.code === "ESRCH")) throw error;
+  }
 }
