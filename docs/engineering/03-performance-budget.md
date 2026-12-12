@@ -18,7 +18,7 @@ Status: Draft
 - audit event formatting and write
 - newline-delimited JSON-RPC frame validation
 
-## Draft Budgets
+## Frame budgets
 
 Implemented live stdio frame guards:
 
@@ -27,15 +27,30 @@ Implemented live stdio frame guards:
 - default parsed JSON depth: 64
 - CLI-supported maximum parsed JSON depth: 256
 
-Other exact latency and memory numbers are UNDECIDED until broader compatibility fixtures exist, but
-the implementation must measure:
+## Session measurements
 
-- policy parse time at startup
-- per-tool descriptor classification time during discovery
-- per-call evaluation latency
-- redaction latency for bounded summaries
-- audit write latency and failure behavior
-- memory growth while proxying long sessions
+Node 24.11.1 runs performance-smoke separately on ubuntu-latest and windows-latest.
+Keep each job's Session budget JSON with its run ID and commit. Times are milliseconds,
+nearest-rank p50 and p95 and operations/s over measured work. Peak RSS is in KiB.
+Use 20 warm-ups per series and the following inputs from scripts/measure-session.mjs.
+
+| Operation | Samples | Input |
+| --- | ---: | --- |
+| Parse and validate | 100 | local-dev.json, five rules |
+| Redact | 1,000 | one synthetic marker |
+| Replace policy | 100 | same profile |
+| Discover | 100 | tools-list-basic.json, four descriptors |
+| Append | 200 | one denied-call audit batch per synchronous append to a temporary file |
+| Deny | 5,000 | one session, unique private path with 8 KiB suffix |
+
+The session feeds stdio frames to the public runtime in memory, excluding pipe scheduling.
+Reject a retained heap increase of 16 MiB or more across the call series after forced
+collections. Retaining each 8 KiB path would exceed 39 MiB. Timing, throughput and
+peak RSS are informational on shared runners. Investigate a twofold p95 increase
+on three comparable runs of the same OS. Change limits only with both platforms'
+before/after logs and an explanation. Keep the aggregate time ceilings below.
+The file sink assumes local buffered writes without fsync. A slow required sink
+delays progress and a failed required write fails closed.
 
 ## Local Smoke Budgets
 

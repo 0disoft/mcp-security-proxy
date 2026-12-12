@@ -36,5 +36,5 @@ runtime expectations for a CLI/library that mediates stdio MCP traffic.
 - Required validation names: docs, contract, test, smoke, check.
 - Release blocker status: public release is blocked when documented exit behavior, protocol
   framing, or deny-by-default behavior lacks validation.
-- Remaining operational risk: exact latency and throughput budgets remain deferred until broader
-  compatibility fixtures exist.
+- Remaining operational risk: the [measured budgets](../engineering/03-performance-budget.md)
+  cover synthetic local workloads only. Slow required sinks can delay forwarding.
