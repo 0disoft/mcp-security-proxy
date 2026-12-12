@@ -1,0 +1,108 @@
+{
+  "schemaVersion": "msp.release-readiness.v1",
+  "status": "approved",
+  "releaseVersion": "1.9.1",
+  "targetCommit": "06975163a0286c021160ab54ee0d33e49ec17386",
+  "registryTarget": "npmjs.org via npm Trusted Publisher",
+  "publishCredentialsOwner": "npm Trusted Publisher configured by 0disoft for GitHub Actions release.yml environment npm",
+  "publicPackages": [
+    {
+      "name": "@0disoft/mcp-security-proxy-contracts",
+      "workspacePath": "packages/contracts",
+      "artifactName": "mcp-security-proxy-contracts-npm-package"
+    },
+    {
+      "name": "@0disoft/mcp-security-proxy-core",
+      "workspacePath": "packages/core",
+      "artifactName": "mcp-security-proxy-core-npm-package"
+    },
+    {
+      "name": "@0disoft/mcp-security-proxy-mcp-adapter",
+      "workspacePath": "packages/mcp-adapter",
+      "artifactName": "mcp-security-proxy-mcp-adapter-npm-package"
+    },
+    {
+      "name": "@0disoft/mcp-security-proxy-runtime",
+      "workspacePath": "packages/proxy-runtime",
+      "artifactName": "mcp-security-proxy-runtime-npm-package"
+    },
+    {
+      "name": "@0disoft/mcp-security-proxy-cli",
+      "workspacePath": "packages/cli",
+      "artifactName": "mcp-security-proxy-cli-npm-package"
+    }
+  ],
+  "artifacts": [
+    {
+      "name": "mcp-security-proxy-contracts-npm-package",
+      "source": "packages/contracts/package.json"
+    },
+    {
+      "name": "mcp-security-proxy-core-npm-package",
+      "source": "packages/core/package.json"
+    },
+    {
+      "name": "mcp-security-proxy-mcp-adapter-npm-package",
+      "source": "packages/mcp-adapter/package.json"
+    },
+    {
+      "name": "mcp-security-proxy-runtime-npm-package",
+      "source": "packages/proxy-runtime/package.json"
+    },
+    {
+      "name": "mcp-security-proxy-cli-npm-package",
+      "source": "packages/cli/package.json"
+    }
+  ],
+  "releaseScope": {
+    "mcpSdkDependency": {
+      "status": "excluded",
+      "evidence": "docs/adr/0008-runtime-mcp-sdk-boundary.md"
+    },
+    "httpTransport": {
+      "status": "excluded",
+      "evidence": "docs/architecture/07-http-transport-plan.md"
+    },
+    "hostApprovalUx": {
+      "status": "excluded",
+      "evidence": "docs/architecture/08-host-approval-ux-plan.md"
+    },
+    "externalMcpFixture": {
+      "status": "included",
+      "evidence": "docs/ops/external-mcp-compatibility-evidence.md"
+    },
+    "agentPlugin": {
+      "status": "excluded",
+      "evidence": "docs/ops/agent-plugin-compatibility-evidence.md"
+    }
+  },
+  "validation": {
+    "docs": "Candidate validation required: pnpm run docs exit 0 via pnpm check",
+    "schema-contract": "Candidate validation required: pnpm run schema-contract exit 0 via pnpm check",
+    "migration-check": "Candidate validation required: pnpm run migration-check exit 0 via pnpm check",
+    "package-surface": "Candidate validation required: pnpm run package-surface exit 0 via pnpm check",
+    "secret-scan": "Candidate validation required: pnpm run secret-scan exit 0 via pnpm check",
+    "artifact-safety": "Candidate validation required: pnpm run artifact-safety exit 0 via pnpm check",
+    "repository-hygiene": "Candidate validation required: pnpm run repository-hygiene exit 0 via pnpm check",
+    "validation-registry": "Candidate validation required: pnpm run validation-registry exit 0 via pnpm check",
+    "ci-contract": "Candidate validation required: pnpm run ci-contract exit 0 via pnpm check",
+    "compatibility": "Candidate validation required: pnpm run compatibility exit 0 via pnpm check",
+    "license-report": "Candidate validation required: pnpm run license-report exit 0 via pnpm check",
+    "release-readiness": "Candidate validation required: pnpm run release-readiness exit 0 via pnpm check",
+    "performance-smoke": "Candidate validation required: pnpm run performance-smoke exit 0 via pnpm check",
+    "contract": "Candidate validation required: pnpm run contract exit 0 via pnpm check",
+    "test": "Candidate validation required: pnpm run test exit 0 via pnpm check",
+    "smoke": "Candidate validation required: pnpm run smoke exit 0 via pnpm check",
+    "check": "Candidate validation required: pnpm check exit 0 via pnpm check"
+  },
+  "rollback": {
+    "lastKnownGoodVersion": "1.9.0",
+    "procedure": "docs/ops/rollback.md"
+  },
+  "blockers": [],
+  "stableReview": {
+    "betaHistoryException": "owner-approved-1.9.1",
+    "policy": "docs/ops/stable-review.md",
+    "migration": "docs/library/migration-guide.md"
+  }
+}

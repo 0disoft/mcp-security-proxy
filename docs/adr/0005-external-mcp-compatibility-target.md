@@ -27,7 +27,7 @@ The first external MCP compatibility target set is:
 
 - Client implementation: `@modelcontextprotocol/sdk` TypeScript client and stdio client transport,
   pinned to `1.29.0` for the first fixture capture.
-- Server implementation: `@modelcontextprotocol/server-filesystem`, pinned to `2026.7.4` for the
+- Server implementation: `@modelcontextprotocol/server-filesystem`, pinned to `2.4.3` for the
   first fixture capture.
 - Transport: stdio only.
 - Installation source: npm registry packages resolved by exact package version.

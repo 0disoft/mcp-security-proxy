@@ -319,7 +319,7 @@ export interface MethodPolicy {
 }
 
 // @public (undocumented)
-export const MSP_VERSION: "1.9.0";
+export const MSP_VERSION: "1.9.1";
 
 // @public (undocumented)
 export const MVP_ALLOWED_METHODS: readonly ["initialize", "notifications/initialized", "ping", "tools/list", "tools/call"];

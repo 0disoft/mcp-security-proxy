@@ -59,6 +59,11 @@ try {
     }
   );
 
+  if (process.platform !== "win32") {
+    const bin = join(consumerRoot, "node_modules", ".bin", "mcp-security-proxy");
+    const version = runCommand(bin, ["--version"], consumerRoot);
+    if (version.stdout.trim() !== MSP_VERSION) throw Error("npm CLI symlink returned the wrong version");
+  }
   runInstalledPackageConsumerSmoke({ consumerRoot, root, expectedVersion: MSP_VERSION });
   verifyCandidate(consumerRoot);
   for (const file of ["consumer.mjs", "alpha-1-local.json"]) {

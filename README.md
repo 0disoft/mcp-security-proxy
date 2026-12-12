@@ -4,7 +4,7 @@ Control which tools an AI agent can discover and call on local MCP servers. The 
 `tools/list`, checks each `tools/call` against your policy, and writes redacted decisions to a
 local JSON Lines audit log.
 
-**[v1.9.0](https://github.com/0disoft/mcp-security-proxy/releases/tag/v1.9.0)** ·
+**[v1.9.1](https://github.com/0disoft/mcp-security-proxy/releases/tag/v1.9.1)** ·
 [CLI reference](docs/cli/command-contract.md) · [Migration guide](docs/library/migration-guide.md) ·
 [Library API](docs/library/public-api.md) · [Apache-2.0](LICENSE)
 
@@ -26,23 +26,20 @@ Use **Node.js 24 or newer**. These shell examples use a POSIX shell. For Windows
 ### 1. Install and verify
 
 ```sh
-npm install --global @0disoft/mcp-security-proxy-cli@1.9.0
-cli="$(npm root --global)/@0disoft/mcp-security-proxy-cli/dist/main.js"
-node "$cli" --version --json
+npm install --global @0disoft/mcp-security-proxy-cli@1.9.1
+mcp-security-proxy --version --json
 ```
 
-The CLI reports `1.9.0` and lists the supported schemas. Keep the same shell for the examples.
-On systems where npm links the executable with a symlink, the 1.9.0 command can exit silently.
-Calling the JavaScript entry point directly also works in host registrations.
+The CLI reports `1.9.1` and lists the supported schemas.
 
 ### 2. Start with all tools denied
 
 Run in a writable directory with an unused `policy.json` path.
 
 ```sh
-node "$cli" init --output policy.json --profile local
-node "$cli" check-policy --policy policy.json --json
-node "$cli" doctor --policy policy.json --profile local
+mcp-security-proxy init --output policy.json --profile local
+mcp-security-proxy check-policy --policy policy.json --json
+mcp-security-proxy doctor --policy policy.json --profile local
 ```
 
 Expect `"ok":true` from validation and `WARN no_tools_allowed` from diagnostics. The new v2
@@ -54,19 +51,12 @@ For a reproducible read-only demo, follow the
 [filesystem setup](packages/cli/README.md#quick-start). Save its **separate v1 policy** with
 the `secured-filesystem` profile. Replace the sample paths with absolute paths on your machine.
 
-> npm marks the date-based filesystem server below as deprecated. This pin reproduces the
-> tested demo. For ongoing use, choose a maintained server version and verify its tool
-> descriptors against your policy before connecting it.
-
 ```sh
-npm install --global @0disoft/mcp-security-proxy-cli@1.9.0 @modelcontextprotocol/server-filesystem@2026.7.4
+npm install --global @0disoft/mcp-security-proxy-cli@1.9.1 @modelcontextprotocol/server-filesystem@2.4.3
 ```
 
 The example allows only `read_text_file` under the configured root. Preview the registration
-with `config-snippet` before changing Codex or Gemini settings. Where the guide uses
-`mcp-security-proxy`, substitute `node "$cli"` on POSIX. For a host that accepts a command and
-arguments separately, use `node` as the command and the **absolute path** to `main.js` as the
-first argument. Register the proxy in place of the direct server connection.
+with `config-snippet` before changing Codex or Gemini settings. Register the proxy in place of the direct server connection.
 
 ## Replay a file copy
 
@@ -75,7 +65,7 @@ From the root of a checkout of this repository, use the installed CLI with the
 This evaluates the request without starting a server or copying files.
 
 ```sh
-node "$cli" eval-call --policy fixtures/policies/roles-v2.json \
+mcp-security-proxy eval-call --policy fixtures/policies/roles-v2.json \
   --profile local --input fixtures/mcp/copy-case-v2.json --approval-hook --json
 ```
 

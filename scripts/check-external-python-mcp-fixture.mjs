@@ -8,7 +8,7 @@ const repoRoot = resolve(import.meta.dirname, "..");
 const clientPackage = "mcp";
 const clientVersion = "1.28.1";
 const serverPackage = "@modelcontextprotocol/server-filesystem";
-const serverVersion = "2026.7.4";
+const serverVersion = "2.4.3";
 const fixturePath = "fixtures/compatibility/external-filesystem-python-stdio.summary.json";
 const update = process.argv.includes("--update");
 const pythonCommand = process.env.MSP_PYTHON || (process.platform === "win32" ? "python" : "python3");

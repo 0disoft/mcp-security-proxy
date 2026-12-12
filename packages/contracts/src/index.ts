@@ -6,4 +6,4 @@ export * from "./validation.js";
 export * from "./verification.js";
 
 /** @public */
-export const MSP_VERSION = "1.9.0" as const;
+export const MSP_VERSION = "1.9.1" as const;

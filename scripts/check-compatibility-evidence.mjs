@@ -14,7 +14,7 @@ const externalCompatibilityTargets = new Map([
     externalCompatibilityTarget,
     {
       client: { package: "@modelcontextprotocol/sdk", version: "1.29.0" },
-      server: { package: "@modelcontextprotocol/server-filesystem", version: "2026.7.4" },
+      server: { package: "@modelcontextprotocol/server-filesystem", version: "2.4.3" },
       manifest: "fixtures/compatibility/external-filesystem-stdio.manifest.json",
       summary: "fixtures/compatibility/external-filesystem-stdio.summary.json",
       harness: "scripts/check-external-mcp-fixture.mjs",
@@ -25,7 +25,7 @@ const externalCompatibilityTargets = new Map([
     externalPythonCompatibilityTarget,
     {
       client: { package: "mcp", version: "1.28.1" },
-      server: { package: "@modelcontextprotocol/server-filesystem", version: "2026.7.4" },
+      server: { package: "@modelcontextprotocol/server-filesystem", version: "2.4.3" },
       manifest: "fixtures/compatibility/external-filesystem-python-stdio.manifest.json",
       summary: "fixtures/compatibility/external-filesystem-python-stdio.summary.json",
       harness: "scripts/check-external-python-mcp-fixture.mjs",
@@ -2450,7 +2450,7 @@ async function checkCompatibilityEvidenceValidator() {
           },
           server: {
             package: "@modelcontextprotocol/server-filesystem",
-            version: "2026.7.4"
+            version: "2.4.3"
           },
           manifest: "../external.manifest.json",
           summary: "fixtures/compatibility/external-filesystem-stdio.summary.json",

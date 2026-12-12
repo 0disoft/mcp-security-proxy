@@ -93,7 +93,7 @@ function runNpm(args, cwd) {
 }
 
 function retry(label, operation) {
-  const delays = [0, 5_000, 10_000, 20_000, 30_000, 30_000];
+  const delays = [0, 5_000, 10_000, 20_000, 30_000, 30_000, 45_000, 60_000, 60_000];
   let lastError;
   for (let attempt = 0; attempt < delays.length; attempt += 1) {
     if (delays[attempt] > 0) {

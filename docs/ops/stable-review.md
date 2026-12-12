@@ -17,6 +17,12 @@ consumer replay and v1 to v2 migration, full candidate checks and hosted platfor
 evidence. No beta history is claimed. This exception expires with the first
 publication of 1.9.0 and does not change the normal review for later versions.
 
+## Single release exception for 1.9.1
+
+The owner separately approved waiving only the two-beta history for 1.9.1.
+Use the verified 1.9.0 recovery record and tag for rollback and installed replay.
+All other checks remain required. This exception expires at publication of 1.9.1.
+
 ## Packet
 
 Supply targetCommit (full HEAD SHA), priorVersion (published beta), and evidence

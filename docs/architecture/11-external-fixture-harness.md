@@ -26,7 +26,7 @@ The harnesses exercise the pinned external target set from ADR 0005, the client 
 - `@modelcontextprotocol/sdk@1.29.0`
 - Python `mcp==1.28.1` on Python 3.11.15, used both as the Python client and as the exact SDK pin
   for the Fetch server fixture
-- `@modelcontextprotocol/server-filesystem@2026.7.4`
+- `@modelcontextprotocol/server-filesystem@2.4.3`
 - `mcp-server-fetch==2026.7.10`
 - stdio transport only
 

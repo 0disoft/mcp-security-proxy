@@ -409,10 +409,10 @@ describe("v2 policy impact", () => {
   });
   it("reports version and supported schemas in JSON", () =>
     expect(invoke(["--version", "--json"]).json()).toMatchObject({
-      version: "1.9.0",
+      version: "1.9.1",
       schemas: expect.arrayContaining(["msp.policy.v2"])
     }));
-  it("reports the development version", () => expect(invoke(["--version"]).text).toBe("1.9.0"));
+  it("reports the development version", () => expect(invoke(["--version"]).text).toBe("1.9.1"));
 });
 
 function suiteFixture(file: string) {

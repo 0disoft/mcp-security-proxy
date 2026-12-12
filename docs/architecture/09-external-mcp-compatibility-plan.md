@@ -83,7 +83,7 @@ External MCP compatibility support remains blocked until:
 
 ADR 0007 records two external client rows against the same pinned filesystem server:
 `@modelcontextprotocol/sdk@1.29.0` and Python `mcp==1.28.1`, both against
-`@modelcontextprotocol/server-filesystem@2026.7.4`. The `external-filesystem-stdio` and
+`@modelcontextprotocol/server-filesystem@2.4.3`. The `external-filesystem-stdio` and
 `external-filesystem-python-stdio` harness fixtures now exist as separate targets. The compatibility
 registry also records `external-fetch-stdio`, which drives `mcp-server-fetch==2026.7.10` with the
 JavaScript SDK client against a harness-owned loopback HTTP endpoint. It proves an allowed local

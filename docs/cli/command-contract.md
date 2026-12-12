@@ -307,7 +307,7 @@ visibility, action and reason codes without echoing arguments. A visibility or a
 returns 3. Reason-only differences are informational. Invalid case format returns 2.
 The default profile is `default`. See the [migration guide](../library/migration-guide.md).
 
-The source CLI reports `1.9.0` with `--version`. Its `init` writes a closed v2 policy.
+The source CLI reports `1.9.1` with `--version`. Its `init` writes a closed v2 policy.
 With a v2 policy, `eval-call --input` takes one case with `tools` (complete tools/list
 result, response or ordered pages) and `request` (tools/call JSON-RPC request). The v1 input stays a normalized
 call. `--approval-hook` previews a pending review without granting it. Neither mode executes a tool.

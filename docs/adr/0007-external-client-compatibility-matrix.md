@@ -23,8 +23,8 @@ implementations:
 
 | Target | Client | Server | Host runtime |
 | --- | --- | --- | --- |
-| `external-filesystem-stdio` | `@modelcontextprotocol/sdk@1.29.0` | `@modelcontextprotocol/server-filesystem@2026.7.4` | Node.js 24 |
-| `external-filesystem-python-stdio` | `mcp==1.28.1` | `@modelcontextprotocol/server-filesystem@2026.7.4` | Python 3.11.15 plus Node.js 24 |
+| `external-filesystem-stdio` | `@modelcontextprotocol/sdk@1.29.0` | `@modelcontextprotocol/server-filesystem@2.4.3` | Node.js 24 |
+| `external-filesystem-python-stdio` | `mcp==1.28.1` | `@modelcontextprotocol/server-filesystem@2.4.3` | Python 3.11.15 plus Node.js 24 |
 
 Holding the server constant isolates client implementation differences in initialization, stdio
 framing, tool discovery, tool calls, error mapping, and orderly shutdown. Both rows must prove the

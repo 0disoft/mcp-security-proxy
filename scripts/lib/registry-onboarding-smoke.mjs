@@ -4,7 +4,7 @@ import { runCommand } from "./package-consumer-smoke.mjs";
 
 export const registryOnboardingPackages = Object.freeze([
   Object.freeze({ name: "@modelcontextprotocol/sdk", version: "1.29.0" }),
-  Object.freeze({ name: "@modelcontextprotocol/server-filesystem", version: "2026.7.4" })
+  Object.freeze({ name: "@modelcontextprotocol/server-filesystem", version: "2.4.3" })
 ]);
 
 export function runRegistryOnboardingSmoke({ consumerRoot, expectedVersion }) {

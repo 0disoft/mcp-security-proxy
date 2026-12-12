@@ -32,6 +32,17 @@ export function review(packet, head, load) {
     checkEvidence(packet);
     return [prior];
   }
+  if (packet.releaseVersion === "1.9.1" && packet.betaHistoryException === "owner-approved-1.9.1") {
+    assert.equal(packet.priorVersion, "1.9.0");
+    const prior = load(packet.priorVersion);
+    assert.equal(prior.releaseVersion, packet.priorVersion);
+    assert.equal(prior.tag, "v1.9.0");
+    assert.equal(prior.recovery.exitCode, 0);
+    assert.equal(prior.packages.length, 5);
+    assert.match(prior.releaseCommit, /^[a-f0-9]{40}$/u);
+    checkEvidence(packet);
+    return [prior];
+  }
   assert.equal(packet.priorVersion, migratedIn);
   const receipts = [deprecatedIn, migratedIn].map((version) => {
     assert.match(version, /^0\.3\.0-beta(?:\.\d+)?$/u);
@@ -60,14 +71,21 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const head = git("rev-parse", "HEAD");
   const packet = JSON.parse(readFileSync(process.argv[2], "utf8"));
   const [before, after] = review(packet, head, (version) =>
-    JSON.parse(git("show", "HEAD:docs/ops/publications/" + version + ".publication.json"))
+    JSON.parse(
+      git(
+        "show",
+        "HEAD:docs/ops/publications/" + version + (version === "1.9.0" ? ".recovery.json" : ".publication.json")
+      )
+    )
   );
   if (after) {
     git("merge-base", "--is-ancestor", before.releaseCommit, after.releaseCommit);
     git("merge-base", "--is-ancestor", after.releaseCommit, head);
   } else {
-    assert.equal(JSON.parse(git("show", "HEAD:packages/cli/package.json")).version, "1.9.0");
-    assert.ok(git("show", "HEAD:docs/ops/stable-review.md").includes("Single release exception for 1.9.0"));
+    assert.equal(JSON.parse(git("show", "HEAD:packages/cli/package.json")).version, packet.releaseVersion);
+    assert.ok(
+      git("show", "HEAD:docs/ops/stable-review.md").includes("Single release exception for " + packet.releaseVersion)
+    );
     git("merge-base", "--is-ancestor", before.releaseCommit, head);
   }
   console.log("Packet structure verified. Maintainer evidence review required.");

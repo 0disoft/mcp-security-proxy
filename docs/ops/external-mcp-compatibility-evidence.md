@@ -28,7 +28,7 @@ The external targets are registered as `external-filesystem-stdio`,
 
 - Client implementations: `@modelcontextprotocol/sdk` version `1.29.0` and Python `mcp` version
   `1.28.1`
-- Server implementations: `@modelcontextprotocol/server-filesystem` version `2026.7.4` and
+- Server implementations: `@modelcontextprotocol/server-filesystem` version `2.4.3` and
   `mcp-server-fetch` version `2026.7.10`
 - The Fetch row also pins its transitive Python SDK to `mcp==1.28.1` because the Fetch package's
   open-ended `mcp>=1.1.3` declaration is not sufficient for reproducible compatibility evidence.

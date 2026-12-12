@@ -121,7 +121,7 @@ export async function main(argv = process.argv.slice(2)): Promise<number> {
   }
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+if (import.meta.main ?? (process.argv[1] && sameFile(fileURLToPath(import.meta.url), process.argv[1]))) {
   runEntrypoint(process.argv.slice(2))
     .then((exitCode) => {
       // Preserve bounded live shutdown. Offline reports must drain stdout before exit.

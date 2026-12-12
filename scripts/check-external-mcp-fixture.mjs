@@ -8,7 +8,7 @@ const repoRoot = resolve(import.meta.dirname, "..");
 const sdkPackage = "@modelcontextprotocol/sdk";
 const sdkVersion = "1.29.0";
 const serverPackage = "@modelcontextprotocol/server-filesystem";
-const serverVersion = "2026.7.4";
+const serverVersion = "2.4.3";
 const fixturePath = "fixtures/compatibility/external-filesystem-stdio.summary.json";
 const update = process.argv.includes("--update");
 

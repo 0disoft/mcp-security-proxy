@@ -41,6 +41,14 @@ Migration notes must include:
 - security impact, especially when behavior can allow or deny different MCP tool calls
 - rollback or downgrade notes when possible
 
+## Release 1.9.1
+
+The approved `1.9.1` candidate requires no schema or policy migration. Upgrade all five packages together.
+npm symlink launches now run the CLI directly. The filesystem example moves
+from the retired date-based line to 2.4.3 (Node.js 24+). Recheck tool descriptors
+before reusing an existing policy. To roll back, pin 1.9.0 and invoke the CLI
+via Node with the absolute path to its dist/main.js entry point.
+
 ## Release 1.9.0
 
 The latest published release is `1.9.0`. The approved `1.9.0` candidate includes the following changes since the last
@@ -387,3 +395,9 @@ the review covers that exact report set. Maintainers verify the classification.
 Impact: major — 1.9.0 changes the public policy and invocation model, discovery, decision evidence, audit events, runtime session and CLI contracts compared with 0.2.0-alpha.5.
 Migration: upgrade all five package roots together, run migrate policy and migrate verify on copies, and review v2 discovery, role binding, redaction, approval and result decisions before enabling new profiles. Recompile consumers and update strict readers as described above.
 Rollback: keep the original v1 files and readers. Stop live sessions, restore 0.2.0-alpha.5 as a set and restart with the original policy. Do not feed v2 files to the alpha CLI.
+
+## API review ea18563d313291107171fdfc5195ae1fa664f33a7a78a75591f568b9ff38977c
+
+Impact: patch — only the MSP_VERSION literal changes to 1.9.1. Policy decisions, redaction and schemas are unchanged.
+Migration: upgrade the five packages together and update exact version assertions. The npm executable now handles symlinks.
+Rollback: restore the 1.9.0 package set with the same policy and launch the CLI through Node as described above.

@@ -642,7 +642,7 @@ function checkRegistryOnboardingSmokeContract() {
   );
   for (const phrase of [
     '@modelcontextprotocol/sdk", version: "1.29.0"',
-    '@modelcontextprotocol/server-filesystem", version: "2026.7.4"',
+    '@modelcontextprotocol/server-filesystem", version: "2.4.3"',
     'schemaVersion: "msp.registry-onboarding-smoke.v2"',
     'visibleTools) !== JSON.stringify(["read_text_file"])',
     'evidenceCodes?.includes("policy.default_deny")',

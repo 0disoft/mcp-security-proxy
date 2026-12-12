@@ -192,6 +192,6 @@ from package records unless separately reviewed.
 ## Stable review
 
 Apply the [1.0.0 review gate](stable-review.md) to the exact commit before
-proposing stable approval. The 1.9.0 owner exception applies only to its beta history.
+proposing stable approval. Separate owner exceptions for 1.9.0 and 1.9.1 cover only their beta history.
 The installed consumer exercise in package-surface replays the alpha.1 policy
 migration and rejects an incompatible policy. It does not prove a completed beta cycle.

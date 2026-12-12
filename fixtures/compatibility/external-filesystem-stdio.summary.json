@@ -9,7 +9,7 @@
   },
   "server": {
     "package": "@modelcontextprotocol/server-filesystem",
-    "version": "2026.7.4"
+    "version": "2.4.3"
   },
   "normalization": {
     "fixtureRoot": "<external-fixture-root>",
@@ -73,7 +73,7 @@
         "tool.not_visible"
       ],
       "redactionAppliedCount": 1,
-      "stderrLineCount": 2,
+      "stderrLineCount": 6,
       "containsRawFixtureRoot": false
     }
   }
