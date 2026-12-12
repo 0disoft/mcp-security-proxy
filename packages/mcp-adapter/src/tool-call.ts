@@ -1,11 +1,13 @@
 import type { Capability, NormalizedToolCall } from "@0disoft/mcp-security-proxy-contracts";
 import type { JsonRpcNotification, JsonRpcRequest } from "./jsonrpc.js";
 
+/** @public */
 export interface ToolCallMetadata {
   readonly name: string;
   readonly capabilities: readonly Capability[];
 }
 
+/** @public */
 export function normalizeToolCallEnvelope(
   envelope: JsonRpcRequest | JsonRpcNotification,
   visibleTool: ToolCallMetadata
@@ -19,6 +21,7 @@ export function normalizeToolCallEnvelope(
   };
 }
 
+/** @public */
 export function extractArgumentFacts(value: unknown): NormalizedToolCall["argumentFacts"] {
   const facts: NormalizedToolCall["argumentFacts"][number][] = [];
   collectArgumentFacts(value, facts);

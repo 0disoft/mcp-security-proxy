@@ -7,12 +7,14 @@ import type {
   SecretRule
 } from "@0disoft/mcp-security-proxy-contracts";
 
+/** @public */
 export interface MatcherIssue {
   readonly kind: ArgumentFact["kind"];
   readonly code: NonNullable<DecisionEvidence["code"]>;
   readonly reason: string;
 }
 
+/** @public */
 export function findBlockingArgumentIssue(facts: readonly ArgumentFact[]): MatcherIssue | undefined {
   for (const fact of facts) {
     if (fact.kind === "path" && !normalizePathValue(fact.value).ok) {
@@ -35,6 +37,7 @@ export function findBlockingArgumentIssue(facts: readonly ArgumentFact[]): Match
   return undefined;
 }
 
+/** @public */
 export function pathRuleMatches(rule: PathRule, facts: readonly ArgumentFact[], mode: "allow" | "deny"): boolean {
   const pathFacts = facts.filter(
     (fact): fact is Extract<ArgumentFact, { readonly kind: "path" }> => fact.kind === "path"
@@ -61,6 +64,7 @@ export function pathRuleMatches(rule: PathRule, facts: readonly ArgumentFact[], 
   return mode === "deny" ? pathFacts.some(factMatches) : pathFacts.every(factMatches);
 }
 
+/** @public */
 export function commandRuleMatches(
   rules: readonly CommandRule[],
   facts: readonly ArgumentFact[],
@@ -76,6 +80,7 @@ export function commandRuleMatches(
   return mode === "deny" ? commandFacts.some(factMatches) : commandFacts.every(factMatches);
 }
 
+/** @public */
 export function networkRuleMatches(
   rules: readonly NetworkRule[],
   facts: readonly ArgumentFact[],
@@ -101,6 +106,7 @@ export function networkRuleMatches(
   return mode === "deny" ? networkFacts.some(factMatches) : networkFacts.every(factMatches);
 }
 
+/** @public */
 export function secretRuleMatches(rule: SecretRule, facts: readonly ArgumentFact[], mode: "allow" | "deny"): boolean {
   const secretFacts = facts.filter(
     (fact): fact is Extract<ArgumentFact, { readonly kind: "secret" }> => fact.kind === "secret"
@@ -112,6 +118,7 @@ export function secretRuleMatches(rule: SecretRule, facts: readonly ArgumentFact
   return mode === "deny" ? secretFacts.some(factMatches) : secretFacts.every(factMatches);
 }
 
+/** @public */
 export function hasFactKind(facts: readonly ArgumentFact[], kind: ArgumentFact["kind"]): boolean {
   return facts.some((fact) => fact.kind === kind);
 }

@@ -1,5 +1,7 @@
+/** @public */
 export type JsonRpcId = string | number | null;
 
+/** @public */
 export interface JsonRpcRequest {
   readonly [key: string]: unknown;
   readonly jsonrpc: "2.0";
@@ -8,6 +10,7 @@ export interface JsonRpcRequest {
   readonly params?: unknown;
 }
 
+/** @public */
 export interface JsonRpcNotification {
   readonly [key: string]: unknown;
   readonly jsonrpc: "2.0";
@@ -15,6 +18,7 @@ export interface JsonRpcNotification {
   readonly params?: unknown;
 }
 
+/** @public */
 export interface JsonRpcErrorObject {
   readonly [key: string]: unknown;
   readonly code: number;
@@ -22,6 +26,7 @@ export interface JsonRpcErrorObject {
   readonly data?: unknown;
 }
 
+/** @public */
 export type JsonRpcResponse =
   | {
       readonly [key: string]: unknown;
@@ -36,8 +41,10 @@ export type JsonRpcResponse =
       readonly error: JsonRpcErrorObject;
     };
 
+/** @public */
 export type JsonRpcEnvelope = JsonRpcRequest | JsonRpcNotification | JsonRpcResponse;
 
+/** @public */
 export function isJsonRpcRequest(value: unknown): value is JsonRpcRequest | JsonRpcNotification {
   if (!isRecord(value)) {
     return false;
@@ -46,6 +53,7 @@ export function isJsonRpcRequest(value: unknown): value is JsonRpcRequest | Json
   return value["jsonrpc"] === "2.0" && typeof value["method"] === "string";
 }
 
+/** @public */
 export function isJsonRpcResponse(value: unknown): value is JsonRpcResponse {
   return (
     isRecord(value) &&
@@ -56,12 +64,14 @@ export function isJsonRpcResponse(value: unknown): value is JsonRpcResponse {
   );
 }
 
+/** @public */
 export function isJsonRpcErrorResponse(
   value: JsonRpcEnvelope
 ): value is Extract<JsonRpcResponse, { readonly error: JsonRpcErrorObject }> {
   return "error" in value;
 }
 
+/** @public */
 export function getRequestMethod(value: unknown): string | undefined {
   return isJsonRpcRequest(value) ? value.method : undefined;
 }

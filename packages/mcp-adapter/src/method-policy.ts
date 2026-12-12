@@ -2,6 +2,7 @@ import type { PolicyDecision, PolicyDocument } from "@0disoft/mcp-security-proxy
 import { evaluateMcpMethod } from "@0disoft/mcp-security-proxy-core";
 import { getRequestMethod } from "./jsonrpc.js";
 
+/** @public */
 export function evaluateEnvelopeMethod(envelope: unknown, policy: PolicyDocument): PolicyDecision {
   const method = getRequestMethod(envelope);
   if (!method) {
