@@ -1,3 +1,4 @@
+import { isIPv6 } from "node:net";
 import type { ArgumentFact, NetworkRule } from "@0disoft/mcp-security-proxy-contracts";
 
 export function networkRuleMatches(
@@ -33,7 +34,8 @@ export function normalizeNetworkValue(
   }
 
   try {
-    const parsed = trimmed.includes("://") ? new URL(trimmed) : new URL(`msp://${trimmed}`);
+    const authority = isIPv6(trimmed) ? `[${trimmed}]` : trimmed;
+    const parsed = trimmed.includes("://") ? new URL(trimmed) : new URL(`msp://${authority}`);
     if (parsed.username || parsed.password || !parsed.hostname) {
       return { ok: false };
     }
