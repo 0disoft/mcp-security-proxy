@@ -7,6 +7,7 @@ import type {
 import type { AuditCorrelator } from "./audit-correlation.js";
 import { SessionEngine } from "./session-engine.js";
 
+/** @public */
 export interface ProxySessionOptions {
   readonly auditCompletion?: boolean;
   readonly policy: PolicyDocument;
@@ -22,6 +23,7 @@ export interface ProxySessionOptions {
   readonly auditCorrelator?: AuditCorrelator;
 }
 
+/** @public */
 export interface ApprovalRequest {
   readonly definitionChanged?: boolean;
   readonly approvalId: string;
@@ -31,20 +33,25 @@ export interface ApprovalRequest {
   readonly signal: AbortSignal;
 }
 
+/** @public */
 export interface ApprovalResult {
   readonly approved: boolean;
   readonly reason?: string;
 }
 
+/** @public */
 export interface ApprovalResultV2 {
   readonly approvalId: string;
   readonly invocationId: string;
   readonly policyRevision: string;
   readonly resolutions: readonly { readonly requirementId: string; readonly outcome: "approve" | "reject" }[];
 }
+/** @public */
 export type ApprovalResponse = ApprovalResult | ApprovalResultV2;
+/** @public */
 export type ApprovalHook = (request: ApprovalRequest) => ApprovalResponse | Promise<ApprovalResponse>;
 
+/** @public */
 export function resolveRequirements(request: ApprovalRequest, approved: boolean): ApprovalResponse {
   const { decision, approvalId } = request;
   if (decision.schemaVersion === "msp.decision.v1") return { approved };
@@ -57,6 +64,7 @@ export function resolveRequirements(request: ApprovalRequest, approved: boolean)
       .map((e) => ({ requirementId: e.bindingId, outcome: approved ? "approve" : "reject" }))
   };
 }
+/** @public */
 export function adaptSingleApproval(
   hook: (request: ApprovalRequest) => ApprovalResult | Promise<ApprovalResult>
 ): ApprovalHook {
@@ -70,12 +78,14 @@ export function adaptSingleApproval(
   };
 }
 
+/** @public */
 export interface ProxyFrameResult {
   readonly forwardLine?: string;
   readonly responseLine?: string;
   readonly auditEvents: readonly AuditEvent[];
 }
 
+/** @public */
 export class ProxySession {
   private readonly engine: SessionEngine;
 
@@ -107,10 +117,12 @@ export class ProxySession {
   }
 }
 
+/** @public */
 export function createProxySession(options: ProxySessionOptions): ProxySession {
   return new ProxySession(options);
 }
 
+/** @public */
 export interface ApprovalDisplay {
   readonly approvalId: string;
   readonly profileId: string;
@@ -126,6 +138,7 @@ function displayLabel(value: string) {
   if (!/^[a-zA-Z0-9_.:-]{1,128}$/u.test(value)) throw new Error("unsafe approval label");
   return value;
 }
+/** @public */
 export function createApprovalDisplay(request: ApprovalRequest): ApprovalDisplay {
   const { call, decision } = request;
   const facts = new Map<string, number>();

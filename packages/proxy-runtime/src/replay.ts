@@ -12,6 +12,7 @@ import {
 import { createPolicySnapshot, SessionEngine } from "./session-engine.js";
 import { isRecord as record } from "./envelope.js";
 
+/** @public */
 export interface PolicyReplayOptions {
   readonly explain?: boolean;
   readonly policy: PolicyDocument;
@@ -20,6 +21,7 @@ export interface PolicyReplayOptions {
   readonly maxFrameBytes?: number;
   readonly maxJsonDepth?: number;
 }
+/** @public */
 export interface ReplayResult {
   readonly result?: ResultOutcome;
   readonly explanation?: InvocationExplanation;
@@ -27,11 +29,13 @@ export interface ReplayResult {
   readonly visible: boolean;
   readonly decision: PolicyDecision;
 }
+/** @public */
 export interface PolicyReplay {
   readonly revision: string;
   readonly evaluate: (capture: unknown, request: unknown, scenario?: ReplayResponse) => ReplayResult;
 }
 
+/** @public */
 export function createPolicyReplay(options: PolicyReplayOptions): PolicyReplay {
   const { profileId, approvalHookAvailable = false, maxFrameBytes, maxJsonDepth } = options;
   const compiled = createPolicySnapshot(options.policy, profileId);

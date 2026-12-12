@@ -88,6 +88,9 @@ jobs:
       - name: Verify upstream process-tree shutdown
         run: pnpm run process-tree-smoke
 
+      - name: Measure platform-specific session budgets
+        run: pnpm run performance-smoke
+
   host-lifecycle:
     name: host-lifecycle (${{ matrix.os }})
     runs-on: ${{ matrix.os }}

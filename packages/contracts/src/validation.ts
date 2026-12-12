@@ -36,6 +36,7 @@ import {
 } from "./validation-common.js";
 export type { ValidationResult } from "./validation-common.js";
 export { validateNormalizedToolCall, validateToolListCapture } from "./call-validation.js";
+/** @public */
 export function parsePolicyDocumentJson(text: string): ValidationResult<PolicyDocument> {
   let parsed: unknown;
   try {
@@ -52,6 +53,7 @@ const auditDestinations = new Set<string>(AUDIT_DESTINATIONS);
 const auditFailureActions = new Set<string>(AUDIT_FAILURE_ACTIONS);
 const redactionDetectorKinds = new Set<string>(REDACTION_DETECTOR_KINDS);
 
+/** @public */
 export function validatePolicyDocument(value: unknown): ValidationResult<PolicyDocument> {
   const errors: string[] = [];
   if (!isRecord(value)) {
@@ -90,6 +92,7 @@ export function validatePolicyDocument(value: unknown): ValidationResult<PolicyD
   return valid(document);
 }
 
+/** @public */
 export function knownSchemaVersions(
   version: PolicyDocument["schemaVersion"] = POLICY_SCHEMA_VERSION
 ): readonly string[] {

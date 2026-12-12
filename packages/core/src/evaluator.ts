@@ -27,6 +27,7 @@ import {
   secretRuleMatches
 } from "./matchers.js";
 
+/** @public */
 export interface EvaluateToolCallOptions {
   readonly policy: PolicyDocument;
   readonly profileId: string;
@@ -36,6 +37,7 @@ export interface EvaluateToolCallOptions {
   readonly descriptorHash?: string;
 }
 
+/** @public */
 export function evaluateToolCall(options: EvaluateToolCallOptions): PolicyDecision {
   if (options.policy.schemaVersion === "msp.policy.v2") throw new TypeError("v2 requires evaluateInvocation");
   const profile = options.policy.profiles.find((item) => item.id === options.profileId);
@@ -48,6 +50,7 @@ export function evaluateToolCall(options: EvaluateToolCallOptions): PolicyDecisi
 
 type CallInput = Omit<EvaluateToolCallOptions, "policy"> & { readonly bindingId?: string };
 
+/** @public */
 export interface CompiledPolicy {
   readonly revision: string;
   readonly evaluateDiscovery: (
@@ -90,9 +93,11 @@ function normalizedPolicy(document: PolicyDocument) {
 function revisionOf(policy: PolicyDocument) {
   return fingerprintTool({ ...policy });
 }
+/** @public */
 export function fingerprintPolicy(document: PolicyDocument): string {
   return revisionOf(normalizedPolicy(document));
 }
+/** @public */
 export function compilePolicy(document: PolicyDocument): CompiledPolicy {
   const policy = freezeSnapshot(structuredClone(normalizedPolicy(document)));
   const profiles = new Map(
@@ -418,7 +423,9 @@ function deny(
   };
 }
 
+/** @public */
 export type RuleCondition = "binding" | "tool" | "capability" | "method" | RoleBinding["kind"];
+/** @public */
 export interface RuleExplanation {
   readonly ruleId: string;
   readonly action: PolicyRule["action"];
@@ -426,6 +433,7 @@ export interface RuleExplanation {
   readonly status: "selected" | "mismatch" | "lower_priority" | "later_rule";
   readonly mismatches: readonly RuleCondition[];
 }
+/** @public */
 export interface InvocationExplanation {
   readonly precedence: readonly PolicyRule["action"][];
   readonly roles: readonly (RoleEvaluation & {
@@ -434,6 +442,7 @@ export interface InvocationExplanation {
   })[];
 }
 
+/** @public */
 export function roleMatcherConflicts(rule: PolicyRule, kind: RoleBinding["kind"]): readonly RoleBinding["kind"][] {
   const fields = { path: rule.paths, command: rule.commands, network: rule.networks, secret: rule.secrets };
   return (["path", "command", "network", "secret"] as const).filter(
@@ -442,6 +451,7 @@ export function roleMatcherConflicts(rule: PolicyRule, kind: RoleBinding["kind"]
 }
 
 // Explain an already evaluated invocation without emitting its argument facts.
+/** @public */
 export function explainInvocation(compiled: CompiledPolicy, result: InvocationResult): InvocationExplanation {
   const { decision, call } = result;
   const profile = compiled.policy.profiles.find((p) => p.id === decision.profileId);

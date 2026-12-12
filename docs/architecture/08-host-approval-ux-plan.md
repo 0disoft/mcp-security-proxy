@@ -100,15 +100,14 @@ Approval UX support remains blocked until:
 
 ## Current Status
 
-The runtime approval hook is implemented for embedding hosts. Full host-specific approval UX is not
-implemented. The public runtime conformance kit covers hook mechanics but does not approve any host
+The runtime approval hook is implemented for embedding hosts. The [Node REPL review fixture](../adr/0017-node-repl-review.md) exercises a trusted local session only. The public runtime conformance kit covers hook mechanics but does not approve any host
 UX. The Gemini CLI compatibility fixture additionally proves that exact
 `@google/gemini-cli-core@0.50.0` loads and evaluates an extension
 policy that requires host `ask_user` for interactive calls and `deny` for headless calls. ADR 0014
 keeps that defense-in-depth host policy
 separate from the runtime `ApprovalHook`; it does not make proxy `approval_required` calls
 executable. Live prompt rendering, accessibility, keyboard behavior, persistence, and authenticated
-session evidence remain release blockers. The CLI offers an opt-in terminal helper under ADR 0015
+session evidence remain release blockers. The CLI offers an opt-in terminal helper under ADR 0018
 and rejects `--approval-hook` for live runs. The terminal helper is separate from in-band
 host interfaces and has no persistent approvals.
 

@@ -27,6 +27,12 @@ while the published `0.2.0-alpha.5` record names npmjs.org, five public packages
 names, and npm Trusted Publisher ownership. The package names were initialized with the bootstrap
 marker before the first OIDC product release.
 
+## Agent Plugin scope
+
+The [demo lifecycle](../../agent-plugin/README.md) is separate from the npm release.
+Keep agentPlugin excluded in new records. Historical records cover only their listed
+artifacts and do not certify the demo.
+
 ## Public Release Readiness
 
 Before publishing any public product artifact, an approved release record must name:
@@ -174,3 +180,18 @@ It removes temporary files on completion. A failure blocks release preparation.
 This rehearsal grants no publication approval. Keep the approved manifests and receipts
 intact until the release procedure authorizes a version change. Re-run the checks on
 the exact release commit and use registry smoke after publication.
+
+## Host review evidence
+
+Node.js 24.11.1 REPL supports a local operator transcript for one synthetic tool
+under [ADR 0017](../adr/0017-node-repl-review.md). It is a compatibility example
+outside the published CLI. No editor, remote identity, persistence, general tool
+approval or assistive device certification is included. Keep hostApprovalUx excluded
+from package records unless separately reviewed.
+
+## Stable review
+
+Apply the [1.0.0 review gate](stable-review.md) to the exact commit before
+proposing stable approval. The current alpha line lacks the required beta cycle.
+The installed consumer exercise in package-surface replays the alpha.1 policy
+migration and rejects an incompatible policy. It does not prove a completed beta cycle.

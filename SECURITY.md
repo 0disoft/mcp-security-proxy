@@ -4,8 +4,11 @@ Status: Draft
 
 ## Supported Versions
 
-No implementation release exists yet. Security reports are still welcome for repository documents,
-examples, future package skeletons, and any security claims that could mislead users.
+Security triage covers the latest published 0.2.0-alpha prerelease,
+[0.2.0-alpha.5](docs/ops/publications/0.2.0-alpha.5.publication.json), and main.
+Earlier prereleases have no separate backport commitment. See the [release policy](docs/ops/release.md).
+The proxy enforces the MCP protocol boundary. It cannot sandbox the upstream process.
+Use public issues for non-sensitive defects with synthetic reproductions only.
 
 ## Reporting a Vulnerability
 
@@ -17,7 +20,7 @@ Report vulnerabilities privately when they involve:
 - denial behavior that can be mistaken for OS sandboxing
 - dependency, release, or package-distribution risks
 
-Use the repository security advisory flow when available. If that flow is unavailable, contact the
+Use the [private advisory flow](https://github.com/0disoft/mcp-security-proxy/security/advisories/new) when available. If that flow is unavailable, contact the
 maintainer through a private channel before publishing exploit details.
 
 ## Public and Private Boundary
@@ -35,3 +38,13 @@ credentials, reporter identities, embargoed bypass details, or exploit corpus da
 - Add regression fixtures for confirmed bypasses using synthetic data only.
 - Update documentation when a security boundary or limitation was unclear.
 
+
+## Stable review policy
+
+Before 1.0 review, 0disoft must demonstrate private intake, reproduction with
+synthetic data, severity triage and a coordinated fix or mitigation. Prioritize
+critical and high reports before promotion. Coordinate disclosure with the reporter
+and publish affected and fixed versions and safe upgrade or rollback guidance after
+remediation. Once 1.x ships, support the latest 1.x patch on the current minor
+line. Older lines require explicit support decisions. This policy sets no guaranteed
+response time. See the [stable review gate](docs/ops/stable-review.md).

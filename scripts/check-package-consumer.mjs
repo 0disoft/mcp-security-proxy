@@ -1,5 +1,5 @@
 import { MSP_VERSION } from "../packages/contracts/dist/index.js";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -61,6 +61,11 @@ try {
 
   runInstalledPackageConsumerSmoke({ consumerRoot, root, expectedVersion: MSP_VERSION });
   verifyCandidate(consumerRoot);
+  for (const file of ["consumer.mjs", "alpha-1-local.json"]) {
+    copyFileSync(join(root, "fixtures/migration", file), join(consumerRoot, "migration-" + file));
+  }
+  copyFileSync(join(root, "fixtures/policies/local-dev.json"), join(consumerRoot, "expected.json"));
+  runCommand(process.execPath, ["migration-consumer.mjs"], consumerRoot);
 
   console.log(
     `package consumer smoke passed for ${packages.length} publishable packages and ${externalArchives.length} external dependency packages`

@@ -61,6 +61,7 @@ import {
   writeHelp
 } from "./command-registry.js";
 
+/** @public */
 export type CommandName =
   | "run"
   | "config-snippet"
@@ -77,12 +78,14 @@ export type CommandName =
   | "fleet"
   | "migrate";
 
+/** @public */
 export interface CommandContract {
   readonly name: CommandName;
   readonly description: string;
   readonly forwardsToolCalls: boolean;
 }
 
+/** @public */
 export interface CliIo {
   readonly readInputChunks?: (path: string) => Iterable<Uint8Array>;
   readonly listAuditArchives?: (path: string, count: number) => readonly string[];
@@ -95,6 +98,7 @@ export interface CliIo {
   readonly stderr: (line: string) => void;
 }
 
+/** @public */
 export interface CliRunIo extends CliIo {
   readonly createTerminalApproval?: (timeoutMs: number) => ApprovalHook;
   readonly configureLogRotation?: (bytes: number, keep: number) => void;
@@ -110,6 +114,7 @@ export interface CliRunIo extends CliIo {
   ) => Promise<OpsFeatureFlagController>;
 }
 
+/** @public */
 export interface CliResult {
   readonly exitCode: number;
 }
@@ -121,6 +126,7 @@ const maximumJsonDepth = 256;
 function isVersionRequest(argv: readonly string[]) {
   return argv[0] === "--version" && (argv.length === 1 || (argv.length === 2 && argv[1] === "--json"));
 }
+/** @public */
 export function runCli(argv: readonly string[], io: CliIo): CliResult {
   if (isVersionRequest(argv)) {
     io.stdout(
@@ -193,6 +199,7 @@ export function runCli(argv: readonly string[], io: CliIo): CliResult {
   }
 }
 
+/** @public */
 export async function runCliAsync(argv: readonly string[], io: CliRunIo): Promise<CliResult> {
   if (isVersionRequest(argv)) return runCli(argv, io);
   const parsed = parseArgs(argv);

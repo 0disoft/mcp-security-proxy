@@ -1,6 +1,7 @@
 import { isIPv6 } from "node:net";
 import type { ArgumentFact, NetworkRule } from "@0disoft/mcp-security-proxy-contracts";
 
+/** @public */
 export function networkRuleMatches(
   rules: readonly NetworkRule[],
   facts: readonly ArgumentFact[],

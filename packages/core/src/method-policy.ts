@@ -5,6 +5,7 @@ import {
   type PolicyDocument
 } from "@0disoft/mcp-security-proxy-contracts";
 
+/** @public */
 export function normalizeMcpMethod(method: string, policy: PolicyDocument): NormalizedMcpMethod {
   return {
     method,
@@ -12,6 +13,7 @@ export function normalizeMcpMethod(method: string, policy: PolicyDocument): Norm
   };
 }
 
+/** @public */
 export function evaluateMcpMethod(method: string, policy: PolicyDocument): PolicyDecision {
   const normalized = normalizeMcpMethod(method, policy);
 

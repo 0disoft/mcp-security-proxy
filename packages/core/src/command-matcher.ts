@@ -1,5 +1,6 @@
 import type { ArgumentFact, CommandRule } from "@0disoft/mcp-security-proxy-contracts";
 
+/** @public */
 export function commandRuleMatches(
   rules: readonly CommandRule[],
   facts: readonly ArgumentFact[],

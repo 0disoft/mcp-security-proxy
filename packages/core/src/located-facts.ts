@@ -1,4 +1,5 @@
 import type { LocatedArgumentFact, RoleBinding } from "@0disoft/mcp-security-proxy-contracts";
+/** @public */
 export function extractLocatedArgumentFacts(
   value: unknown,
   bindings: readonly RoleBinding[] = []

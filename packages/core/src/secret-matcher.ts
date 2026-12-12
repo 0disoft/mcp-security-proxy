@@ -2,6 +2,7 @@ import type { ArgumentFact, SecretRule } from "@0disoft/mcp-security-proxy-contr
 
 const labelsByPolicy = new WeakMap<readonly string[], ReadonlySet<string>>();
 
+/** @public */
 export function secretRuleMatches(rule: SecretRule, facts: readonly ArgumentFact[], mode: "allow" | "deny"): boolean {
   const secretFacts = facts.filter(
     (fact): fact is Extract<ArgumentFact, { readonly kind: "secret" }> => fact.kind === "secret"

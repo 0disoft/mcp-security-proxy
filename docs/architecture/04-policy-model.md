@@ -261,7 +261,7 @@ Rules with `bindingId` apply to that role only. Other rules apply across matchin
 Every declared role must be present and every detected fact must be bound. Capabilities
 without a binding get an independent evaluation. Unknown capabilities and more than
 62 role/capability units are denied. The latter records the count in `omittedEvaluations`. Deny takes precedence over approval and allow.
-Definition review adds its own requirement. See [ADR 0017](../adr/0017-role-bound-invocations.md).
+Definition review adds its own requirement. See [ADR 0020](../adr/0020-role-bound-invocations.md).
 
 ## 1.1 compiled evaluation
 

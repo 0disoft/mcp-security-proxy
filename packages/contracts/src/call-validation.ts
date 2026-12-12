@@ -8,6 +8,7 @@ import {
   valid,
   type ValidationResult
 } from "./validation-common.js";
+/** @public */
 export function validateNormalizedToolCall(value: unknown): ValidationResult<NormalizedToolCall> {
   const errors: string[] = [];
   if (!isRecord(value)) {
@@ -36,6 +37,7 @@ export function validateNormalizedToolCall(value: unknown): ValidationResult<Nor
   });
 }
 
+/** @public */
 export function validateToolListCapture(value: unknown): ValidationResult<{
   readonly tools: readonly { readonly name: string; readonly description?: string }[];
 }> {

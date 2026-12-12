@@ -19,6 +19,7 @@ import {
   type StdioProxyResult
 } from "./transport-runner.js";
 
+/** @public */
 export interface ServerLimits {
   readonly maxFrameBytes: number;
   readonly maxJsonDepth: number;
@@ -27,6 +28,7 @@ export interface ServerLimits {
   readonly shutdownGraceMs: number;
   readonly approvalTimeoutMs: number;
 }
+/** @public */
 export interface FleetServer {
   readonly id: string;
   readonly policy: PolicyDocument;
@@ -74,6 +76,7 @@ function limits(value: unknown): ServerLimits {
 function text(value: unknown): value is string {
   return typeof value === "string" && value.trim().length > 0 && !value.includes("\0");
 }
+/** @public */
 export function createFleetPlan(input: unknown): readonly FleetServer[] {
   const root = object(input, ["schemaVersion", "common", "servers"]);
   const v2 = root.schemaVersion === "msp.fleet.v2";
@@ -149,6 +152,7 @@ export function createFleetPlan(input: unknown): readonly FleetServer[] {
   return deepFreeze(structuredClone(plan));
 }
 
+/** @public */
 export interface FleetBinding extends Pick<
   TransportProxyOptions,
   "auditCompletion" | "measureLatency" | "writeAuditBatch"
@@ -159,12 +163,14 @@ export interface FleetBinding extends Pick<
   readonly writeOpsEvent?: (event: StdioProxyOpsEvent) => void | Promise<void>;
   readonly approveToolCall?: ApprovalHook;
 }
+/** @public */
 export interface FleetChange {
   readonly id: string;
   readonly action: "add" | "remove" | "restart" | "reload" | "unchanged";
   readonly previousRevision?: string;
   readonly candidateRevision?: string;
 }
+/** @public */
 export function compareFleetPlans(before: readonly FleetServer[], after: readonly FleetServer[]): FleetChange[] {
   const previous = new Map(before.map((s) => [s.id, s]));
   const next = new Map(after.map((s) => [s.id, s]));
@@ -197,21 +203,25 @@ export function compareFleetPlans(before: readonly FleetServer[], after: readonl
     };
   });
 }
+/** @public */
 export interface FleetStage {
   readonly id: string;
   readonly cases: unknown;
 }
+/** @public */
 export interface FleetStageResult {
   readonly id: string;
   readonly status: "applied" | "rejected" | "unchanged" | "stopped";
   readonly outcome?: Extract<StdioProxyOpsEvent, { kind: "policy" }>;
 }
 type Listener = Parameters<PolicyReloadSource["subscribe"]>[0];
+/** @public */
 export interface FleetSupervisor {
   applyPolicies(input: unknown, stages: readonly FleetStage[]): Promise<readonly FleetStageResult[]>;
   readonly sessions: ReadonlyMap<string, Promise<StdioProxyResult>>;
   stop(id?: string): Promise<void>;
 }
+/** @public */
 export function startFleet(input: unknown, bindings: ReadonlyMap<string, FleetBinding>): FleetSupervisor {
   const plan = createFleetPlan(input);
   if (bindings.size !== plan.length) invalid();

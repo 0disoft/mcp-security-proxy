@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { Extractor, ExtractorConfig } from "@microsoft/api-extractor";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -39,6 +40,24 @@ for (const { directory: packageDirectory, report } of packages) {
     checkApiReportLineEndings(packageDirectory, report);
   } catch (error) {
     failures.push(`${packageDirectory}: ${error instanceof Error ? error.message : "API report failed"}`);
+  }
+}
+
+if (!update && failures.length === 0) {
+  const digest = createHash("sha256");
+  for (const { report } of packages) {
+    digest.update(report).update(readFileSync(join(root, "etc/api", report)));
+  }
+  const revision = digest.digest("hex");
+  const notes = readFileSync(join(root, "docs/library/migration-guide.md"), "utf8");
+  const section = notes.split("## API review " + revision + "\n")[1]?.split("\n## ")[0];
+  if (
+    !section ||
+    !/^Impact: (major|minor|patch|baseline) — .+/mu.test(section) ||
+    !/^Migration: .+/mu.test(section) ||
+    !/^Rollback: .+/mu.test(section)
+  ) {
+    failures.push("Missing API impact, migration and rollback review for " + revision);
   }
 }
 

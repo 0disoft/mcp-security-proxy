@@ -8,12 +8,14 @@ export { networkRuleMatches } from "./network-matcher.js";
 export { pathRuleMatches } from "./path-matcher.js";
 export { secretRuleMatches } from "./secret-matcher.js";
 
+/** @public */
 export interface MatcherIssue {
   readonly kind: ArgumentFact["kind"];
   readonly code: NonNullable<DecisionEvidence["code"]>;
   readonly reason: string;
 }
 
+/** @public */
 export function findBlockingArgumentIssue(facts: readonly ArgumentFact[]): MatcherIssue | undefined {
   for (const fact of facts) {
     if (fact.kind === "path" && !normalizePathValue(fact.value).ok) {
@@ -36,6 +38,7 @@ export function findBlockingArgumentIssue(facts: readonly ArgumentFact[]): Match
   return undefined;
 }
 
+/** @public */
 export function hasFactKind(facts: readonly ArgumentFact[], kind: ArgumentFact["kind"]): boolean {
   return facts.some((fact) => fact.kind === kind);
 }

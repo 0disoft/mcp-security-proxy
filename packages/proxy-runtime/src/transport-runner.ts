@@ -15,26 +15,31 @@ import { SessionEngine } from "./session-engine.js";
 import type { ProxyFrameResult, ApprovalHook } from "./session.js";
 import { AuditCorrelator } from "./audit-correlation.js";
 
+/** @public */
 export interface FrameSource {
   readonly destroyed: boolean;
   consume(maxBytes: number, onMessage: (line: string) => Promise<void>): Promise<void>;
   destroy(): void;
 }
+/** @public */
 export interface FrameSink {
   readonly closed: boolean;
   send(line: string): Promise<void>;
   end(): void;
   destroy(): void;
 }
+/** @public */
 export interface MessageTransport {
   readonly input: FrameSource;
   readonly output: FrameSink;
 }
+/** @public */
 export interface UpstreamTransport extends MessageTransport {
   readonly stderr?: FrameSource;
   readonly exit: Promise<number>;
   readonly kill: (force?: boolean) => void | Promise<void>;
 }
+/** @public */
 export interface TransportProxyOptions {
   readonly policy: PolicyDocument;
   readonly profileId: string;
@@ -58,6 +63,7 @@ export interface TransportProxyOptions {
   readonly policyReloadSource?: PolicyReloadSource;
 }
 
+/** @public */
 export type PolicyReloadUpdate =
   | {
       readonly status: "accepted";
@@ -70,10 +76,12 @@ export type PolicyReloadUpdate =
       readonly reasonCode: PolicyReloadRejectionCode;
     };
 
+/** @public */
 export interface PolicyReloadSource {
   readonly subscribe: (listener: (update: PolicyReloadUpdate) => void | Promise<void>) => () => void;
 }
 
+/** @public */
 export interface StdioProxyResult {
   readonly exitCode: number;
 }
@@ -103,6 +111,7 @@ interface UpstreamExitResult {
   readonly forcedStreamClosure: boolean;
 }
 
+/** @public */
 export async function runTransportProxy(options: TransportProxyOptions): Promise<StdioProxyResult> {
   if (options.signal?.aborted) return { exitCode: 1 };
   let activePolicy = structuredClone(options.policy);
@@ -511,6 +520,7 @@ function isPrematureCloseError(error: unknown): boolean {
   );
 }
 
+/** @public */
 export function formatStdioOpsEventJsonLine(event: StdioProxyOpsEvent): string {
   return `${JSON.stringify(event)}\n`;
 }

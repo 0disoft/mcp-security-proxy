@@ -18,9 +18,11 @@ function canonical(value: unknown, depth: number): string {
   if (typeof value === "number" && !Number.isFinite(value)) throw new TypeError("invalid descriptor number");
   return JSON.stringify(value);
 }
+/** @public */
 export function fingerprintTool(descriptor: Readonly<Record<string, unknown>>): string {
   return createHash("sha256").update(canonical(descriptor, 0)).digest("hex");
 }
+/** @public */
 export interface ToolSettings {
   readonly explicitCapabilities?: readonly Capability[];
   readonly policy: ToolPolicy | undefined;

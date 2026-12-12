@@ -365,3 +365,20 @@ security-hardening changes below.
 - Package artifacts drift from documented public API.
 - Policy, audit, output, or exit-code compatibility changes lack migration notes.
 - Migration examples include secret-like values or captured sensitive payloads.
+
+## API review 40dd19c78a7dd59222113f8a0b9a4778be4262af132d78b4551dcfcf1c1ffbf1
+
+Impact: baseline — alpha.5 signatures remain unchanged. Explicit @public tags mark the beta review surface.
+Migration: keep existing imports. The alpha.1 local-dev policy is replayed by package-surface against installed tarballs. For live stdio move the audit destination from stdout to a separate file with a local path. The change is additive for this policy and preserves public read and private deny decisions. Removing required defaultAction is incompatible (major) and the consumer rejects that fixture.
+Rollback: restore the previous package set and policy together. Never use stdout for audit in a live MCP session.
+
+For changed reports, review the five reports together. Append a new API review using the
+digest printed by api-report and the major, minor or patch impact from semver.md. Include
+consumer actions, decision and redaction effects, and rollback. A matching digest proves
+the review covers that exact report set. Maintainers verify the classification.
+
+## API review 86c96c41e2582b2c84c80c1c4028ad92bc81d47b92e8cae34b6a44c21e624632
+
+Impact: major — 1.9.0 changes the public policy and invocation model, discovery, decision evidence, audit events, runtime session and CLI contracts compared with 0.2.0-alpha.5.
+Migration: upgrade all five package roots together, run migrate policy and migrate verify on copies, and review v2 discovery, role binding, redaction, approval and result decisions before enabling new profiles. Recompile consumers and update strict readers as described above.
+Rollback: keep the original v1 files and readers. Stop live sessions, restore 0.2.0-alpha.5 as a set and restart with the original policy. Do not feed v2 files to the alpha CLI.

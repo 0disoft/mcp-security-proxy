@@ -1,7 +1,9 @@
 import type { Capability, PolicyAction } from "./policy.js";
 
+/** @public */
 export const DECISION_SCHEMA_VERSION = "msp.decision.v1" as const;
 
+/** @public */
 export const DECISION_REASON_CODES = [
   "jsonrpc.invalid",
   "jsonrpc.frame_too_large",
@@ -41,10 +43,14 @@ export const DECISION_REASON_CODES = [
   "runtime.upstream_stderr"
 ] as const;
 
+/** @public */
 export type DecisionSchemaVersion = typeof DECISION_SCHEMA_VERSION | typeof DECISION_V2;
+/** @public */
 export type DecisionAction = PolicyAction;
+/** @public */
 export type DecisionReasonCode = (typeof DECISION_REASON_CODES)[number];
 
+/** @public */
 export interface DecisionEvidence {
   readonly code: DecisionReasonCode;
   readonly ruleId?: string;
@@ -53,7 +59,9 @@ export interface DecisionEvidence {
   readonly reason: string;
 }
 
+/** @public */
 export const DECISION_V2 = "msp.decision.v2" as const;
+/** @public */
 export interface RoleEvaluation {
   readonly bindingId: string;
   readonly capability: Capability;
@@ -61,6 +69,7 @@ export interface RoleEvaluation {
   readonly ruleId?: string;
   readonly code: DecisionReasonCode;
 }
+/** @public */
 export interface InvocationIdentity {
   readonly invocationId: string;
   readonly policyRevision: string;
@@ -69,6 +78,7 @@ export interface InvocationIdentity {
   readonly descriptorHash: string;
   readonly discoveryGeneration: number;
 }
+/** @public */
 export interface InvocationDecision extends InvocationIdentity {
   readonly schemaVersion: typeof DECISION_V2;
   readonly action: DecisionAction;
@@ -76,24 +86,29 @@ export interface InvocationDecision extends InvocationIdentity {
   readonly omittedEvaluations?: number;
   readonly evaluations: readonly RoleEvaluation[];
 }
+/** @public */
 export type PolicyDecision = LegacyDecision | InvocationDecision;
+/** @public */
 export interface LegacyDecision {
   readonly schemaVersion: typeof DECISION_SCHEMA_VERSION;
   readonly action: DecisionAction;
   readonly evidence: readonly DecisionEvidence[];
 }
 
+/** @public */
 export interface NormalizedMcpMethod {
   readonly method: string;
   readonly supported: boolean;
 }
 
+/** @public */
 export interface NormalizedToolDescriptor {
   readonly name: string;
   readonly description?: string;
   readonly capabilities: readonly Capability[];
 }
 
+/** @public */
 export interface NormalizedToolCall {
   readonly toolName: string;
   readonly method: "tools/call";
@@ -101,10 +116,12 @@ export interface NormalizedToolCall {
   readonly argumentFacts: readonly ArgumentFact[];
 }
 
+/** @public */
 export type ArgumentFact =
   | { readonly kind: "path"; readonly value: string }
   | { readonly kind: "command"; readonly executable: string; readonly argv: readonly string[] }
   | { readonly kind: "network"; readonly value: string }
   | { readonly kind: "secret"; readonly label: string };
 
+/** @public */
 export type LocatedArgumentFact = ArgumentFact & { readonly pointer: string };

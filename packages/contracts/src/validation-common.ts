@@ -1,4 +1,5 @@
 import { CAPABILITIES, type Capability } from "./policy.js";
+/** @public */
 export type ValidationResult<T> =
   | {
       readonly ok: true;

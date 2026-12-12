@@ -7,6 +7,7 @@ import {
   type RedactionSummary
 } from "@0disoft/mcp-security-proxy-contracts";
 
+/** @public */
 export interface CreateAuditEventOptions {
   readonly kind: AuditEventKind;
   readonly profileId: string;
@@ -17,6 +18,7 @@ export interface CreateAuditEventOptions {
   readonly correlation?: AuditCorrelation;
 }
 
+/** @public */
 export function createAuditEvent(options: CreateAuditEventOptions): AuditEvent {
   return {
     ...(options.decision.schemaVersion === "msp.decision.v2"
@@ -36,6 +38,7 @@ export function createAuditEvent(options: CreateAuditEventOptions): AuditEvent {
   };
 }
 
+/** @public */
 export function formatAuditEventJsonLine(event: AuditEvent): string {
   return `${JSON.stringify(event)}\n`;
 }

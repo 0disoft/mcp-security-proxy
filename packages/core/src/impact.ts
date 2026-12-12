@@ -5,17 +5,20 @@ import type {
   RoleEvaluation
 } from "@0disoft/mcp-security-proxy-contracts";
 
+/** @public */
 export interface ReplayOutcome {
   readonly visible: boolean;
   readonly decision: PolicyDecision;
 }
 
+/** @public */
 export interface OutcomeSummary {
   readonly visible: boolean;
   readonly action: DecisionAction;
   readonly codes: readonly DecisionReasonCode[];
 }
 
+/** @public */
 export interface InvocationImpact {
   readonly before: OutcomeSummary;
   readonly after: OutcomeSummary;
@@ -37,6 +40,7 @@ function roles({ decision }: ReplayOutcome) {
 const level = { deny: 0, approval_required: 1, allow: 2 };
 
 // Callers replay the same capture with the same approval mode on each side.
+/** @public */
 export function compareInvocationOutcomes(previous: ReplayOutcome, next: ReplayOutcome): InvocationImpact {
   const before = summarize(previous),
     after = summarize(next);

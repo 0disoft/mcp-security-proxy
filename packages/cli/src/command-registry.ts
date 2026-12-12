@@ -193,6 +193,7 @@ const definitions: Record<CommandName, Definition> = {
 export function isCommandName(value: string): value is CommandName {
   return Object.hasOwn(definitions, value);
 }
+/** @public */
 export function createCommandRegistry(): readonly CommandContract[] {
   return Object.keys(definitions)
     .filter(isCommandName)

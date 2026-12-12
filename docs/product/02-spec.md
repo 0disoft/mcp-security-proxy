@@ -126,7 +126,7 @@ Implemented command names:
 - `mcp-security-proxy run`: run a server behind the proxy, optionally by fleet ID.
 - `mcp-security-proxy fleet`: validate one local manifest, export one effective policy or
   generate isolated stdio registrations. The library supervisor supports up to 32 separate
-  sessions without aggregating their tools. See ADR 0016.
+  sessions without aggregating their tools. See ADR 0019.
 - `mcp-security-proxy config-snippet`: emit a read-only `command` and `args` JSON descriptor for a
   validated policy, profile, and upstream stdio command. Host-specific targets emit official
   registration argv without executing the selected host or editing its configuration. Codex and
@@ -153,7 +153,7 @@ When `--ops-feature-flags <path>` accompanies `--ops-log`, the stable
 `mcp.ops.metrics.enabled` boolean flag may hot-reload operational metric emission. It never changes
 policy, discovery filtering, tool-call decisions, approval hooks, audit writes, or process
 containment. Invalid replacements retain the last valid flag snapshot.
-The CLI offers opt-in one-time POSIX terminal approval and offline audit queries under ADR 0015.
+The CLI offers opt-in one-time POSIX terminal approval and offline audit queries under ADR 0018.
 Log rotation and retention require explicit settings. Host descriptor previews are read-only.
 Approval hooks remain a runtime-library integration point for
 embedding hosts; `eval-call --approval-hook` only simulates hook availability for dry-run review.
@@ -189,7 +189,7 @@ A local operator can publish a copy tool, allow reading a source under one root 
 approval for writing the destination under another. Reversed, missing or unbound path roles
 must fail before prompting. An incomplete or stale response must never forward a call.
 Operators can replay captured requests against two policy generations before switching.
-See [ADR 0017](../adr/0017-role-bound-invocations.md) and the [migration guide](../library/migration-guide.md).
+See [ADR 0020](../adr/0020-role-bound-invocations.md) and the [migration guide](../library/migration-guide.md).
 
 ## 1.1 development acceptance criteria
 

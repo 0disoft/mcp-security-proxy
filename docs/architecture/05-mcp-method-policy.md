@@ -122,7 +122,7 @@ Pending request/response correlation must preserve the JSON-RPC id type. For exa
 `tools/call` requests must be normalized into policy facts before evaluation. Denied calls must not
 be forwarded upstream. Approval-required calls must be forwarded only after an embedding host
 approval hook approves them. Approval-required calls must be denied when no runtime approval hook is
-configured. CLI users can opt into the terminal hook under ADR 0015.
+configured. CLI users can opt into the terminal hook under ADR 0018.
 Call-time evaluation only applies to tools that were visible in filtered discovery for the current
 session. A direct call to a tool that was never discovered, or was hidden by discovery filtering,
 must be denied instead of being allowed by name-based classifier heuristics.

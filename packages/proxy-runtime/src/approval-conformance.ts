@@ -3,11 +3,14 @@ import { fingerprintTool } from "@0disoft/mcp-security-proxy-core";
 import type { NormalizedToolCall, PolicyDecision } from "@0disoft/mcp-security-proxy-contracts";
 import type { ApprovalHook, ApprovalRequest, ApprovalResult } from "./session.js";
 
+/** @public */
 export type ApprovalHookConformanceScenario = "approve" | "reject" | "error" | "abort" | "concurrent";
 
+/** @public */
 export type ApprovalHookConformanceCaseId =
   "explicit-approval" | "explicit-rejection" | "hook-error" | "abort-signal" | "concurrent-isolation";
 
+/** @public */
 export type ApprovalHookConformanceCode =
   | "approval_hook.approve_valid"
   | "approval_hook.reject_valid"
@@ -23,22 +26,26 @@ export type ApprovalHookConformanceCode =
   | "approval_hook.abort_approved"
   | "approval_hook.concurrent_mismatch";
 
+/** @public */
 export interface ApprovalHookConformanceAdapter {
   readonly createHook: (scenario: ApprovalHookConformanceScenario) => ApprovalHook | Promise<ApprovalHook>;
 }
 
+/** @public */
 export interface ApprovalHookConformanceOptions {
   readonly contract?: "v1" | "v2";
   readonly abortAfterMs?: number;
   readonly settleTimeoutMs?: number;
 }
 
+/** @public */
 export interface ApprovalHookConformanceCaseResult {
   readonly id: ApprovalHookConformanceCaseId;
   readonly passed: boolean;
   readonly code: ApprovalHookConformanceCode;
 }
 
+/** @public */
 export interface ApprovalHookConformanceReport {
   readonly schemaVersion: "msp.approval-hook-conformance.v1";
   readonly passed: boolean;
@@ -54,6 +61,7 @@ const defaultAbortAfterMs = 5;
 const defaultSettleTimeoutMs = 1_000;
 const maximumConformanceTimeoutMs = 30_000;
 
+/** @public */
 export async function runApprovalHookConformance(
   adapter: ApprovalHookConformanceAdapter,
   options: ApprovalHookConformanceOptions = {}

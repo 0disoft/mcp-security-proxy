@@ -198,7 +198,7 @@ Each runner validates the profile before connecting, uses a new session engine a
 and owns one upstream lifecycle. A client EOF drains the upstream within the configured
 grace period. A fatal error or explicit stop requests termination. The supervisor exposes
 each result separately. No policy, pending request map or discovery cursor crosses a
-connection. See [ADR 0016](../adr/0016-local-fleet-and-message-transport.md).
+connection. See [ADR 0019](../adr/0019-local-fleet-and-message-transport.md).
 
 ## Session decision boundaries
 

@@ -13,6 +13,7 @@ function namedList(value: unknown, valid: (entry: unknown) => boolean) {
   }
   return true;
 }
+/** @public */
 export function isToolBaseline(value: unknown): value is ToolBaseline {
   return (
     isRecord(value) &&

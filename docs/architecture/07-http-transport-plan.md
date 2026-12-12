@@ -116,7 +116,7 @@ target until the gates above are satisfied.
 
 ## 0.8 review
 
-ADR 0016 introduces the local message boundary and test adapter. The repository still
+ADR 0019 introduces the local message boundary and test adapter. The repository still
 lacks a named HTTP-only consumer, an authentication owner, a deployment/session design
 and a pinned independent fixture pair. The demand gate remains unsatisfied. Streamable
 HTTP stays excluded from implementation and release claims.

@@ -1,17 +1,20 @@
 import type { Capability, NormalizedToolDescriptor } from "@0disoft/mcp-security-proxy-contracts";
 
+/** @public */
 export interface ClassifierEvidence {
   readonly capability: Capability;
   readonly source: "explicit" | "name" | "description" | "fallback";
   readonly reason: string;
 }
 
+/** @public */
 export interface ToolDescriptorInput {
   readonly name: string;
   readonly description?: string;
   readonly explicitCapabilities?: readonly Capability[];
 }
 
+/** @public */
 export function classifyToolDescriptor(input: ToolDescriptorInput): {
   readonly descriptor: NormalizedToolDescriptor;
   readonly evidence: readonly ClassifierEvidence[];

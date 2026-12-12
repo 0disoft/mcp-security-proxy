@@ -9,11 +9,13 @@ import {
   type StdioProxyResult
 } from "./transport-runner.js";
 export * from "./transport-runner.js";
+/** @public */
 export interface UpstreamCommand {
   readonly executable: string;
   readonly argv: readonly string[];
 }
 
+/** @public */
 export interface UpstreamProcess {
   readonly stdin: Writable;
   readonly stdout: Readable;
@@ -22,10 +24,12 @@ export interface UpstreamProcess {
   readonly kill: (force?: boolean) => void | Promise<void>;
 }
 
+/** @public */
 export interface UpstreamSpawnContext {
   readonly shutdownGraceMs: number;
 }
 
+/** @public */
 export interface StdioProxyOptions extends Omit<TransportProxyOptions, "client" | "connect"> {
   readonly upstreamCommand: UpstreamCommand;
   readonly clientInput: Readable;
@@ -43,6 +47,7 @@ function source(input: Readable): FrameSource {
     }
   };
 }
+/** @public */
 export function stdioTransport(input: Readable, output: Writable): MessageTransport {
   return {
     input: source(input),
@@ -60,6 +65,7 @@ export function stdioTransport(input: Readable, output: Writable): MessageTransp
     }
   };
 }
+/** @public */
 export function stdioUpstream(child: UpstreamProcess): UpstreamTransport {
   return {
     ...stdioTransport(child.stdout, child.stdin),
@@ -68,6 +74,7 @@ export function stdioUpstream(child: UpstreamProcess): UpstreamTransport {
     ...(child.stderr ? { stderr: source(child.stderr) } : {})
   };
 }
+/** @public */
 export function runStdioProxy(options: StdioProxyOptions): Promise<StdioProxyResult> {
   return runTransportProxy({
     ...options,

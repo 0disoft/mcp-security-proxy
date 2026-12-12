@@ -3,20 +3,24 @@ import { DECISION_REASON_CODES, type DecisionReasonCode } from "./decision.js";
 import { isRecord, invalid, valid, type ValidationResult } from "./validation-common.js";
 import { validateToolListCapture } from "./call-validation.js";
 
+/** @public */
 export interface ReplayCase {
   readonly tools: Readonly<Record<string, unknown>>;
   readonly request: Readonly<Record<string, unknown>> & {
     readonly params: Readonly<Record<string, unknown>> & { readonly name: string };
   };
 }
+/** @public */
 export interface ResultOutcome {
   readonly status: "forwarded" | "redacted" | "denied" | "invalid_format";
   readonly masked: number;
 }
+/** @public */
 export interface ReplayResponse {
   readonly response: { readonly jsonrpc: "2.0"; readonly id: string | number | null; readonly result: unknown };
   readonly approval?: "approve";
 }
+/** @public */
 export interface VerificationExpectation {
   readonly result?: ResultOutcome;
   readonly visible: boolean;
@@ -25,6 +29,7 @@ export interface VerificationExpectation {
   readonly codes?: readonly DecisionReasonCode[];
   readonly rules?: readonly string[];
 }
+/** @public */
 export interface VerificationCase extends ReplayCase {
   readonly response?: ReplayResponse["response"];
   readonly approval?: "approve";
@@ -32,13 +37,16 @@ export interface VerificationCase extends ReplayCase {
   readonly serverId: string;
   readonly expect: VerificationExpectation;
 }
+/** @public */
 export type VerificationSuite = readonly VerificationCase[];
 
 function requestId(value: unknown) {
   return typeof value === "string" || (typeof value === "number" && Number.isFinite(value)) || value === null;
 }
 
+/** @public */
 export const DISCOVERY_LIMITS = Object.freeze({ pages: 256, tools: 4096, bytes: 16777216 });
+/** @public */
 export interface DiscoveryPage {
   readonly cursor?: string;
   readonly response: Readonly<Record<string, unknown>> & {
@@ -60,6 +68,7 @@ function isPageResponse(value: unknown): value is DiscoveryPage["response"] {
 }
 
 const badCapture = () => invalid("expected a complete single-page result or ordered discovery pages");
+/** @public */
 export function validateDiscoveryCapture(input: unknown): ValidationResult<readonly DiscoveryPage[]> {
   if (!isRecord(input)) return badCapture();
   const multi = "pages" in input;
@@ -136,6 +145,7 @@ function isReplayCase(value: unknown, names?: ReadonlySet<string>): value is Rep
   return (names ?? captureNames(tools))?.has(params.name) === true;
 }
 
+/** @public */
 export function validateReplayCase(value: unknown): ValidationResult<ReplayCase> {
   return isReplayCase(value)
     ? valid(value)
@@ -164,6 +174,7 @@ function resultExpectation(value: unknown): value is ResultOutcome {
     (value.status === "redacted" || value.masked === 0)
   );
 }
+/** @public */
 export function isReplayResponse(value: unknown, id: unknown): value is ReplayResponse {
   if (!isRecord(value) || !isRecord(value.response) || (value.approval !== undefined && value.approval !== "approve"))
     return false;
@@ -196,6 +207,7 @@ function expectation(value: unknown): value is VerificationExpectation {
   );
 }
 
+/** @public */
 export function validateVerificationSuite(value: unknown): ValidationResult<VerificationSuite> {
   const captures = new Map<string, { tools: Record<string, unknown>; names: ReadonlySet<string> }>();
   if (isRecord(value)) {

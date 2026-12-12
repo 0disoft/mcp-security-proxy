@@ -23,10 +23,17 @@ const requiredValidations = [
   "smoke",
   "check"
 ];
-const requiredReleaseScopeDecisions = ["mcpSdkDependency", "httpTransport", "hostApprovalUx", "externalMcpFixture"];
+const requiredReleaseScopeDecisions = [
+  "agentPlugin",
+  "mcpSdkDependency",
+  "httpTransport",
+  "hostApprovalUx",
+  "externalMcpFixture"
+];
 const releaseScopeStatuses = new Set(["included", "excluded"]);
 const releaseScopeEvidencePrefixes = ["docs/adr/", "docs/architecture/", "docs/ops/"];
 const releaseScopeExclusionEvidencePaths = {
+  agentPlugin: ["docs/ops/agent-plugin-compatibility-evidence.md"],
   mcpSdkDependency: ["docs/adr/0004-implementation-stack-direction.md", "docs/adr/0008-runtime-mcp-sdk-boundary.md"],
   httpTransport: ["docs/architecture/07-http-transport-plan.md"],
   hostApprovalUx: ["docs/architecture/08-host-approval-ux-plan.md"],
@@ -263,6 +270,14 @@ function checkReleaseScope(path, releaseScope) {
   }
   for (const name of requiredReleaseScopeDecisions) {
     const item = releaseScope[name];
+    if (name === "agentPlugin") {
+      if (
+        item === undefined &&
+        /^docs\/ops\/release-records\/0\.2\.0-alpha\.[1-5]\.approved\.release\.json$/u.test(path)
+      )
+        continue;
+      if (item?.status !== "excluded") failures.push(path + ": demo-only agentPlugin must remain excluded");
+    }
     if (!item || typeof item !== "object" || Array.isArray(item)) {
       failures.push(`${path}: releaseScope.${name} must be an object`);
       continue;
@@ -844,6 +859,7 @@ function createReleaseRecordSelfTestFixture() {
       }
     ],
     releaseScope: {
+      agentPlugin: { status: "excluded", evidence: "docs/ops/agent-plugin-compatibility-evidence.md" },
       mcpSdkDependency: {
         status: "excluded",
         evidence: "docs/adr/0008-runtime-mcp-sdk-boundary.md"

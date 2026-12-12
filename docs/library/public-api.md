@@ -20,14 +20,25 @@ This repository type owns public API surface, package compatibility, semantic ve
 - Semantic versioning policy: public types and decision semantics are semver-covered once the first
   package release is cut.
 - Runtime and platform compatibility: TypeScript, pnpm, and Node.js `>=24.0.0` for the current
-  private workspace packages.
-- Package artifact and export surface: private workspace package exports and the five local
-  tarball-tested npm candidates are documented in docs/library/package-surface.md; registry
+  published packages.
+- Package artifact and export surface: the five published package entry points are documented in docs/library/package-surface.md; registry
   publication remains a release-readiness decision.
 - Deprecation and migration policy: breaking policy schema or audit schema changes require migration
   notes.
 
-## Provisional Modules
+## Beta review inventory
+
+The installed release remains alpha. For beta review, all @public declarations in the
+five [API reports](../../etc/api/) are supported at their package roots, including approval,
+reload and ops types. API Extractor rejects missing tags. No deep imports, testkit,
+private workspace commands or generated metadata are supported. The four v1 files in
+packages/contracts/schemas, [decision codes](decision-codes.md), [CLI commands](../cli/command-contract.md),
+[output and exit codes](../cli/output-and-exit-codes.md), [approval hooks](approval-hooks.md)
+and [runtime matrix](compatibility.md) complete the beta contract. All listed formats,
+default denials and redaction rules require semver review even with unchanged signatures.
+Host-specific registration examples and the Agent Plugin are experimental. HTTP is excluded.
+
+## Supported modules
 
 - `policy`: parse policy JSON text with `parsePolicyDocumentJson`, validate already-parsed
   unknown values with `validatePolicyDocument`, and normalize policy files.

@@ -69,6 +69,7 @@ for (const file of requiredFiles) {
 }
 
 const cliContractFailures = [
+  ...checkPublicationGuidance(),
   ...checkCliCommandDocs(),
   ...checkCliExitCodeDocs(),
   ...checkOpsOwnerDocs(),
@@ -303,7 +304,7 @@ function checkHostApprovalUxPlanDocs() {
     "requires host `ask_user` for",
     "interactive calls and `deny` for headless calls",
     "does not make proxy `approval_required` calls",
-    "The CLI offers an opt-in terminal helper under ADR 0015"
+    "The CLI offers an opt-in terminal helper under ADR 0018"
   ]) {
     if (!text.includes(phrase)) {
       failures.push(`${path}: missing host approval UX plan phrase: ${phrase}`);
@@ -645,6 +646,35 @@ function checkQuickStartDocs() {
   ]) {
     if (!cliReadme.includes(phrase)) {
       failures.push(`packages/cli/README.md: npm Quick Start is missing ${phrase}`);
+    }
+  }
+  return failures;
+}
+
+function checkPublicationGuidance() {
+  const failures = [];
+  const receiptPath = "docs/ops/publications/0.2.0-alpha.5.publication.json";
+  const receipt = JSON.parse(readFileSync(receiptPath, "utf8"));
+  const release = JSON.parse(readFileSync(receipt.releaseRecord, "utf8"));
+  if (
+    receipt.status !== "completed" ||
+    release.status !== "approved" ||
+    receipt.registryTarget !== release.registryTarget.split(" ")[0] ||
+    receipt.releaseVersion !== release.releaseVersion
+  ) {
+    failures.push("Lifecycle guidance requires a matching approved release and publication receipt");
+  }
+  for (const [file, required] of [
+    ["SECURITY.md", [receiptPath, "advisories/new", "privately"]],
+    ["CONTRIBUTING.md", [receiptPath, receipt.releaseRecord, "VALIDATION.md", "SECURITY.md"]],
+    [".agents/README.md", ["context-map.md", "VALIDATION.md", "SECURITY.md"]]
+  ]) {
+    const body = readFileSync(file, "utf8");
+    if (/no\s+implementation\s+release\s+exists|\b(?:undecided|unassigned)\b/i.test(body)) {
+      failures.push(file + ": obsolete lifecycle guidance");
+    }
+    for (const reference of required) {
+      if (!body.includes(reference)) failures.push(file + ": missing " + reference);
     }
   }
   return failures;

@@ -3,7 +3,9 @@ import { createHmac, randomBytes, randomUUID } from "node:crypto";
 import { AUDIT_CORRELATION_VERSION, type AuditCorrelation } from "@0disoft/mcp-security-proxy-contracts";
 import type { JsonRpcId } from "@0disoft/mcp-security-proxy-mcp-adapter";
 
+/** @public */
 export type AuditDirection = AuditCorrelation["direction"];
+/** @public */
 export type JsonRpcIdType = AuditCorrelation["jsonRpcIdType"];
 
 interface FrameCorrelation {
@@ -17,6 +19,7 @@ interface FrameCorrelation {
   durationMs?: number;
 }
 
+/** @public */
 export interface PendingAuditCorrelation {
   readonly transportEventId: string;
   readonly jsonRpcIdHash?: string;
@@ -27,6 +30,7 @@ export interface PendingAuditCorrelation {
 
 const maximumDurationMs = 2_147_483_647;
 
+/** @public */
 export class AuditCorrelator {
   private readonly frames = new AsyncLocalStorage<FrameCorrelation>();
   private readonly sessionId = randomUUID();

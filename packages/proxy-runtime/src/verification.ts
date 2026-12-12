@@ -11,6 +11,7 @@ import { fingerprintPolicy, compareInvocationOutcomes, type InvocationImpact } f
 import { createPolicyReplay, type PolicyReplay } from "./replay.js";
 import type { ServerLimits } from "./fleet.js";
 
+/** @public */
 export class VerificationError extends Error {
   constructor(
     readonly kind: "input" | "policy",
@@ -21,6 +22,7 @@ export class VerificationError extends Error {
   }
 }
 
+/** @public */
 export interface VerificationOptions {
   readonly summary?: boolean;
   readonly targets: readonly VerificationTarget[];
@@ -28,6 +30,7 @@ export interface VerificationOptions {
   readonly failOnExpansion?: boolean;
   readonly requireCoverage?: boolean;
 }
+/** @public */
 export interface VerificationReport {
   readonly ok: boolean;
   readonly failed: number;
@@ -58,6 +61,7 @@ export interface VerificationReport {
   }[];
 }
 
+/** @public */
 export interface VerificationTarget {
   readonly policy: PolicyDocument;
   readonly profileId: string;
@@ -115,12 +119,14 @@ function prepareTargets(targets: readonly VerificationTarget[]) {
   if (byServer.size !== entries.length) throw new VerificationError("policy", "duplicate server identity");
   return byServer;
 }
+/** @public */
 export function verifyPolicySuite(suite: unknown, options: VerificationOptions): VerificationReport {
   const parsed = validateVerificationSuite(suite);
   if (!parsed.ok) throw new VerificationError("input", parsed.errors.join("; "));
   const cases = parsed.value;
   return verifyCases(cases, options);
 }
+/** @public */
 export function verifyPolicyChange(
   previous: PolicyDocument,
   candidate: VerificationTarget,
@@ -146,7 +152,9 @@ export function verifyPolicyChange(
   }
   return { previousRevision, candidateRevision, verification };
 }
+/** @public */
 export const MAX_STREAM_CASES = 65536;
+/** @public */
 export function verifyPolicyStream(records: Iterable<unknown>, options: VerificationOptions): VerificationReport {
   function* validated() {
     const ids = new Set<string>();

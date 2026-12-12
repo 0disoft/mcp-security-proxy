@@ -47,6 +47,7 @@ class Channel implements FrameSource, FrameSink {
     }
   }
 }
+/** @public */
 export function createMemoryTransportPair(): readonly [MessageTransport, MessageTransport] {
   const a = new Channel(),
     b = new Channel();

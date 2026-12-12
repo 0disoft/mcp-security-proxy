@@ -1,5 +1,6 @@
 import type { ArgumentFact, PathRule } from "@0disoft/mcp-security-proxy-contracts";
 
+/** @public */
 export function pathRuleMatches(rule: PathRule, facts: readonly ArgumentFact[], mode: "allow" | "deny"): boolean {
   const pathFacts = facts.filter(
     (fact): fact is Extract<ArgumentFact, { readonly kind: "path" }> => fact.kind === "path"

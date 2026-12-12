@@ -18,7 +18,7 @@ Status: Draft
 - audit event formatting and write
 - newline-delimited JSON-RPC frame validation
 
-## Draft Budgets
+## Frame budgets
 
 Implemented live stdio frame guards:
 
@@ -27,15 +27,30 @@ Implemented live stdio frame guards:
 - default parsed JSON depth: 64
 - CLI-supported maximum parsed JSON depth: 256
 
-Other exact latency and memory numbers are UNDECIDED until broader compatibility fixtures exist, but
-the implementation must measure:
+## Session measurements
 
-- policy parse time at startup
-- per-tool descriptor classification time during discovery
-- per-call evaluation latency
-- redaction latency for bounded summaries
-- audit write latency and failure behavior
-- memory growth while proxying long sessions
+Node 24.11.1 runs performance-smoke separately on ubuntu-latest and windows-latest.
+Keep each job's Session budget JSON with its run ID and commit. Times are milliseconds,
+nearest-rank p50 and p95 and operations/s over measured work. Peak RSS is in KiB.
+Use 20 warm-ups per series and the following inputs from scripts/measure-session.mjs.
+
+| Operation | Samples | Input |
+| --- | ---: | --- |
+| Parse and validate | 100 | local-dev.json, five rules |
+| Redact | 1,000 | one synthetic marker |
+| Replace policy | 100 | same profile |
+| Discover | 100 | tools-list-basic.json, four descriptors |
+| Append | 200 | one denied-call audit batch per synchronous append to a temporary file |
+| Deny | 5,000 | one session, unique private path with 8 KiB suffix |
+
+The session feeds stdio frames to the public runtime in memory, excluding pipe scheduling.
+Reject a retained heap increase of 16 MiB or more across the call series after forced
+collections. Retaining each 8 KiB path would exceed 39 MiB. Timing, throughput and
+peak RSS are informational on shared runners. Investigate a twofold p95 increase
+on three comparable runs of the same OS. Change limits only with both platforms'
+before/after logs and an explanation. Keep the aggregate time ceilings below.
+The file sink assumes local buffered writes without fsync. A slow required sink
+delays progress and a failed required write fails closed.
 
 ## Local Smoke Budgets
 
@@ -68,7 +83,7 @@ unbounded payload retention, or expensive work in core policy paths before publi
 - `pnpm run performance-smoke` fails for changed hot-path behavior.
 - The change weakens validation or hides skipped checks.
 
-## Session measurements
+## Session benchmarks
 
 After building, run `node scripts/benchmark-sessions.mjs` to report warm p50 and p95
 milliseconds for 10, 100, 1,000 and 10,000 rules, discovery with 10, 100 and 1,000 tools,
@@ -148,3 +163,20 @@ verified server reloads in 238.38 seconds. Call p95 was 1.8 ms. Across 121 sampl
 highest observed post-GC heap was 11,567,920 bytes and the measured delta was +155,224
 bytes. Other validation jobs ran concurrently. This four-minute run does not establish
 multi-day stability or a maximum sustainable throughput.
+
+## Hosted baseline
+
+[Run 48999037331](https://github.com/0disoft/mcp-security-proxy/actions/runs/48999037331),
+PR #18 head c0f7a56, Node 24.11.1. Values below are p50 ms / p95 ms / ops per second.
+These are independent observations, not a universal hardware guarantee.
+
+| Scenario | Ubuntu | Windows |
+| --- | ---: | ---: |
+| startup | 0.02561 / 0.04840 / 26975 | 0.04080 / 0.09230 / 18608 |
+| redact | 0.00128 / 0.00227 / 502989 | 0.00220 / 0.00560 / 309167 |
+| reload | 0.02109 / 0.04583 / 35007 | 0.04790 / 0.11330 / 16784 |
+| discovery | 0.02591 / 0.05735 / 29288 | 0.08250 / 0.18680 / 9209 |
+| append | 0.00571 / 0.01028 / 134501 | 0.17670 / 0.23570 / 5300 |
+| deniedCall | 0.03872 / 0.06477 / 23445 | 0.08140 / 0.14760 / 10470 |
+| Peak RSS (KiB) | 73544 | 59392 |
+| Heap growth (bytes) | 294152 | 302248 |

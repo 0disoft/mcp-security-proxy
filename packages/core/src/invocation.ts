@@ -13,19 +13,23 @@ import type {
 import { extractLocatedArgumentFacts } from "./located-facts.js";
 import { matchesArgument, type ToolSettings } from "./tool-policy.js";
 
+/** @public */
 export interface InvocationContext extends InvocationIdentity {
   readonly toolName: string;
   readonly capabilities: readonly Capability[];
   readonly toolArguments: Readonly<Record<string, unknown>>;
   readonly approvalMode: "available" | "unavailable";
 }
+/** @public */
 export interface NormalizedInvocation extends NormalizedToolCall {
   readonly argumentFacts: readonly LocatedArgumentFact[];
 }
+/** @public */
 export interface InvocationResult {
   readonly call: NormalizedInvocation;
   readonly decision: InvocationDecision;
 }
+/** @public */
 export interface DiscoveryDecision {
   readonly visible: boolean;
   readonly reason: "published" | "hidden" | "definition_changed" | "legacy_coverage";

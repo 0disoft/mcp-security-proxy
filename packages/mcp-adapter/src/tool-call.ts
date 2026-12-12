@@ -2,11 +2,13 @@ import { extractLocatedArgumentFacts } from "@0disoft/mcp-security-proxy-core";
 import type { Capability, NormalizedToolCall } from "@0disoft/mcp-security-proxy-contracts";
 import type { JsonRpcNotification, JsonRpcRequest } from "./jsonrpc.js";
 
+/** @public */
 export interface ToolCallMetadata {
   readonly name: string;
   readonly capabilities: readonly Capability[];
 }
 
+/** @public */
 export function normalizeToolCallEnvelope(
   envelope: JsonRpcRequest | JsonRpcNotification,
   visibleTool: ToolCallMetadata
@@ -20,6 +22,7 @@ export function normalizeToolCallEnvelope(
   };
 }
 
+/** @public */
 export function extractArgumentFacts(value: unknown): NormalizedToolCall["argumentFacts"] {
   return extractLocatedArgumentFacts(value).map(({ pointer: _pointer, ...fact }) => fact);
 }
