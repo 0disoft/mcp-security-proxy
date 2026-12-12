@@ -100,8 +100,7 @@ Approval UX support remains blocked until:
 
 ## Current Status
 
-The runtime approval hook is implemented for embedding hosts. Full host-specific approval UX is not
-implemented. The public runtime conformance kit covers hook mechanics but does not approve any host
+The runtime approval hook is implemented for embedding hosts. The [Node REPL review fixture](../adr/0017-node-repl-review.md) exercises a trusted local session only. The public runtime conformance kit covers hook mechanics but does not approve any host
 UX. The Gemini CLI compatibility fixture additionally proves that exact
 `@google/gemini-cli-core@0.50.0` loads and evaluates an extension
 policy that requires host `ask_user` for interactive calls and `deny` for headless calls. ADR 0014
