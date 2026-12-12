@@ -119,13 +119,38 @@ export async function runPosixProcessGuardian(): Promise<number> {
   }
   const upstreamInput = upstream.stdin;
 
+  const shutdown = createGuardianShutdown(upstream, startup.control.shutdownGraceMs);
+  process.on("SIGTERM", shutdown.terminate);
+  process.stdout.on("error", shutdown.schedule);
+  process.stderr.on("error", shutdown.schedule);
+  upstream.stdout.pipe(process.stdout, { end: false });
+  upstream.stderr.pipe(process.stderr, { end: false });
+
+  upstreamInput.on("error", shutdown.failInput);
+  const inputForwarding = forwardClientInput(startup, upstreamInput, shutdown.closeInput)
+    .catch(shutdown.failInput)
+    .finally(() => {
+      if (!upstreamInput.destroyed && !upstreamInput.writableEnded) {
+        upstreamInput.end();
+      }
+    });
+
+  const exitCode = await waitForChildExit(upstream).catch(() => 1);
+  shutdown.markExited();
+  process.stdin.destroy();
+  await inputForwarding;
+  const result = await shutdown.finish(exitCode);
+  process.off("SIGTERM", shutdown.terminate);
+  process.stdin.destroy();
+  return result;
+}
+
+function createGuardianShutdown(upstream: ChildProcess, graceMs: number) {
   let shutdownTimer: ReturnType<typeof setTimeout> | undefined;
-  let forceTimer: ReturnType<typeof setTimeout> | undefined;
   let forceCleanup: Promise<void> | undefined;
-  let resolveForceCleanup: (() => void) | undefined;
-  let terminationStarted = false;
   let upstreamExited = false;
   let parentInputClosed = false;
+  let inputFailed = false;
 
   const signalUpstreamProcessGroup = (signal: NodeJS.Signals): void => {
     const pid = upstream.pid;
@@ -143,75 +168,47 @@ export async function runPosixProcessGuardian(): Promise<number> {
       }
     }
   };
-  const scheduleForceTermination = (): void => {
-    if (!forceTimer) {
-      forceCleanup = new Promise((resolve) => {
-        resolveForceCleanup = resolve;
-      });
-      forceTimer = setTimeout(() => {
-        signalUpstreamProcessGroup("SIGKILL");
-        resolveForceCleanup?.();
-      }, forceTerminationDelayMs);
-    }
-  };
-  const terminateUpstreamProcessGroup = (): void => {
-    if (terminationStarted) {
-      return;
-    }
-    terminationStarted = true;
+
+  const terminate = (): void => {
+    if (forceCleanup) return;
     signalUpstreamProcessGroup("SIGTERM");
-    scheduleForceTermination();
-  };
-  const handleTerminationSignal = (): void => terminateUpstreamProcessGroup();
-  const scheduleShutdown = (): void => {
-    if (shutdownTimer || terminationStarted || upstreamExited) {
-      return;
-    }
-    shutdownTimer = setTimeout(terminateUpstreamProcessGroup, startup.control.shutdownGraceMs);
-  };
-
-  process.on("SIGTERM", handleTerminationSignal);
-  process.stdout.on("error", scheduleShutdown);
-  process.stderr.on("error", scheduleShutdown);
-  upstream.stdout.pipe(process.stdout, { end: false });
-  upstream.stderr.pipe(process.stderr, { end: false });
-
-  let inputFailed = false;
-  const failInput = (): void => {
-    // Destroying parent stdin after a normal child exit also stops its iterator.
-    if (upstreamExited || inputFailed) return;
-    inputFailed = true;
-    terminateUpstreamProcessGroup();
-  };
-  upstreamInput.on("error", failInput);
-  const inputForwarding = forwardClientInput(startup, upstreamInput, () => {
-    parentInputClosed = true;
-    scheduleShutdown();
-  })
-    .catch(failInput)
-    .finally(() => {
-      if (!upstreamInput.destroyed && !upstreamInput.writableEnded) {
-        upstreamInput.end();
-      }
+    forceCleanup = new Promise<void>((resolve) => {
+      setTimeout(() => {
+        signalUpstreamProcessGroup("SIGKILL");
+        resolve();
+      }, forceTerminationDelayMs);
     });
+  };
+  const schedule = (): void => {
+    if (shutdownTimer || forceCleanup || upstreamExited) return;
+    shutdownTimer = setTimeout(terminate, graceMs);
+  };
 
-  const exitCode = await waitForChildExit(upstream).catch(() => 1);
-  upstreamExited = true;
-  process.stdin.destroy();
-  await inputForwarding;
-  if (parentInputClosed || terminationStarted || shutdownTimer) {
-    terminateUpstreamProcessGroup();
-    await forceCleanup;
-  }
-  if (shutdownTimer) {
-    clearTimeout(shutdownTimer);
-  }
-  if (forceTimer) {
-    clearTimeout(forceTimer);
-  }
-  process.off("SIGTERM", handleTerminationSignal);
-  process.stdin.destroy();
-  return inputFailed && exitCode === 0 ? 1 : exitCode;
+  return {
+    terminate,
+    schedule,
+    closeInput() {
+      parentInputClosed = true;
+      schedule();
+    },
+    failInput() {
+      // Destroying parent stdin after a normal child exit also stops its iterator.
+      if (upstreamExited || inputFailed) return;
+      inputFailed = true;
+      terminate();
+    },
+    markExited() {
+      upstreamExited = true;
+    },
+    async finish(exitCode: number) {
+      if (parentInputClosed || forceCleanup || shutdownTimer) {
+        terminate();
+        await forceCleanup;
+      }
+      clearTimeout(shutdownTimer);
+      return inputFailed && exitCode === 0 ? 1 : exitCode;
+    }
+  };
 }
 
 interface GuardianStartup {
