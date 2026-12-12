@@ -1,148 +1,128 @@
 # MCP Security Proxy
 
-Version: 1.9.0
-Scope: general
-Repository Type: cli-tool
-Addons: library
+Control which tools an AI agent can discover and call on local MCP servers. The proxy filters
+`tools/list`, checks each `tools/call` against your policy, and writes redacted decisions to a
+local JSON Lines audit log.
 
-MCP Security Proxy is a local policy boundary for Model Context Protocol servers. It runs in front
-of one or more MCP servers, filters tool discovery, evaluates tool calls against explicit policy,
-redacts sensitive audit fields, and records what was allowed or denied.
+**[v1.9.0](https://github.com/0disoft/mcp-security-proxy/releases/tag/v1.9.0)** ·
+[CLI reference](docs/cli/command-contract.md) · [Migration guide](docs/library/migration-guide.md) ·
+[Library API](docs/library/public-api.md) · [Apache-2.0](LICENSE)
 
-The project starts as a CLI and reusable library. The CLI should make local experimentation and
-host integration easy. The library should let editors, CLI agents, and internal agent runners embed
-the same policy and audit behavior without shelling out.
+```text
+MCP host  <-- stdio -->  MCP Security Proxy  <-- stdio -->  local MCP server
+                          | reads policy
+                          | writes audit.jsonl
+```
 
-This is not an OS sandbox. It cannot stop a server process from doing work outside MCP messages.
-Its job is narrower and sharper: inspect the MCP protocol boundary before an agent gets a tool or
-before a tool call leaves the host.
+A file copy illustrates why the arguments matter. A policy can allow reading the source,
+require approval to write the destination, and deny the entire call if approval is unavailable.
+[Try this decision offline](#replay-a-file-copy).
 
 ## Quick Start
 
-Node.js 24 or newer is required. Install the published CLI and the pinned filesystem MCP server:
+Use **Node.js 24 or newer**. These shell examples use a POSIX shell. For Windows, see the
+[PowerShell instructions](packages/cli/README.md#quick-start).
+
+### 1. Install and verify
+
+```sh
+npm install --global @0disoft/mcp-security-proxy-cli@1.9.0
+cli="$(npm root --global)/@0disoft/mcp-security-proxy-cli/dist/main.js"
+node "$cli" --version --json
+```
+
+The CLI reports `1.9.0` and lists the supported schemas. Keep the same shell for the examples.
+On systems where npm links the executable with a symlink, the 1.9.0 command can exit silently.
+Calling the JavaScript entry point directly also works in host registrations.
+
+### 2. Start with all tools denied
+
+Run in a writable directory with an unused `policy.json` path.
+
+```sh
+node "$cli" init --output policy.json --profile local
+node "$cli" check-policy --policy policy.json --json
+node "$cli" doctor --policy policy.json --profile local
+```
+
+Expect `"ok":true` from validation and `WARN no_tools_allowed` from diagnostics. The new v2
+profile has no discovery entries or permission rules. No upstream server has started.
+
+### 3. Connect a filesystem server
+
+For a reproducible read-only demo, follow the
+[filesystem setup](packages/cli/README.md#quick-start). Save its **separate v1 policy** with
+the `secured-filesystem` profile. Replace the sample paths with absolute paths on your machine.
+
+> npm marks the date-based filesystem server below as deprecated. This pin reproduces the
+> tested demo. For ongoing use, choose a maintained server version and verify its tool
+> descriptors against your policy before connecting it.
 
 ```sh
 npm install --global @0disoft/mcp-security-proxy-cli@1.9.0 @modelcontextprotocol/server-filesystem@2026.7.4
 ```
 
-Then follow the [npm CLI Quick Start](packages/cli/README.md#quick-start) to create a deny-by-default
-policy, validate it, and generate or apply a host registration. The example exposes only
-`read_text_file` under one explicit lexical path. It does not turn the filesystem server into an OS
-sandbox or protect against symlink and junction escapes outside the MCP argument boundary.
+The example allows only `read_text_file` under the configured root. Preview the registration
+with `config-snippet` before changing Codex or Gemini settings. Where the guide uses
+`mcp-security-proxy`, substitute `node "$cli"` on POSIX. For a host that accepts a command and
+arguments separately, use `node` as the command and the **absolute path** to `main.js` as the
+first argument. Register the proxy in place of the direct server connection.
 
-## CLI and migration
+## Replay a file copy
 
-The source build reports `1.9.0`. New policies use explicit discovery and per-argument
-permissions. Try the [copy example](docs/cli/README.md#replay-a-10-case) and read the
-[migration guide](docs/library/migration-guide.md) before switching existing profiles.
+From the root of a checkout of this repository, use the installed CLI with the
+[example policy](fixtures/policies/roles-v2.json) and [captured request](fixtures/mcp/copy-case-v2.json).
+This evaluates the request without starting a server or copying files.
 
-After `pnpm build`, run `node packages/cli/dist/main.js --version --json` to see the source
-version and schema IDs. The [candidate installation check](docs/ops/release.md#candidate-installation)
-uses isolated local archives. The public install above follows the approved release records.
-See the [host compatibility matrix](docs/ops/ci.md#host-lifecycle-evidence) for tested combinations.
+```sh
+node "$cli" eval-call --policy fixtures/policies/roles-v2.json \
+  --profile local --input fixtures/mcp/copy-case-v2.json --approval-hook --json
+```
 
-The [offline policy walkthrough](docs/cli/README.md#try-the-development-cli-offline) covers
-initialization, diagnostics, rule review and request simulation from a source build. These
-commands are pending release and are unavailable in the published alpha above.
+| Run | Source read | Destination write | Overall `decision.action` |
+| --- | --- | --- | --- |
+| With `--approval-hook` | Allowed | Requires approval | `approval_required` |
+| Without `--approval-hook` | Allowed | Requires approval | `deny` |
 
-Use the [policy comparison walkthrough](docs/cli/README.md#compare-v2-policies-offline)
-to check approval changes before rollout. Use `audit trace` to follow one invocation.
+The flag simulates an available reviewer. It does not grant approval. Both runs can return
+`"ok":true` because the evaluation succeeded. Use `decision.action` to check the outcome.
 
-In a 1.9.0 source build, add `--audit-completion` to a v2 run for result status and
-timing. With rotation enabled, use `audit trace --input audit.jsonl --invocation <id> --archives 4 --json`
-to include the four newest archives. See the [CLI contract](docs/cli/command-contract.md#invocation-trace-17).
+## Common workflows
 
-[Verify policy and fleet expectations](docs/cli/README.md#verify-a-policy-or-fleet-offline)
-with repeatable offline cases and optional CI checks for coverage and permission changes.
+| Goal | Where to start |
+| --- | --- |
+| Review tool changes before trusting a new server version | [Snapshot, diff and verify tool descriptors](docs/cli/README.md#review-a-servers-tools) |
+| Catch broader permissions before deploying a policy | [Compare v2 policies with replay cases](docs/cli/README.md#compare-v2-policies-offline) |
+| Check expected decisions in CI | [Verify a policy or fleet offline](docs/cli/README.md#verify-a-policy-or-fleet-offline) |
+| Apply policy changes during a session | [Gate reloads with verification cases](docs/cli/command-contract.md#verified-policy-changes-in-18) |
+| Investigate a call across rotated logs | [Trace an invocation and its completion](docs/cli/command-contract.md#invocation-trace-17) |
+| Share rules across independent server connections | [Configure a local fleet](docs/cli/README.md#manage-independent-local-servers) |
 
-For [verified rollout in 1.9.0](docs/cli/command-contract.md#verified-policy-changes-in-18),
-add `--watch-policy --reload-cases suite.json` to a v2 run. Preview a fleet change offline with
-`mcp-security-proxy fleet plan --before current.json --fleet candidate.json --json`.
+## Security boundary
 
-Try [multi-page replay](docs/cli/README.md#replay-multiple-discovery-pages) or use `--jsonl --summary` for large verification runs.
+- **Local stdio only.** Only messages routed through the proxy are checked. A host with a
+  second, direct connection can still call the server independently.
+- **Process isolation is separate.** The proxy is not an OS sandbox. Network checks inspect
+  arguments. [Lexical path checks](docs/adr/0006-lexical-path-policy-boundary.md) cannot
+  prevent symlink or junction escapes. Use OS controls to restrict the server process.
+- **Tool classification is heuristic.** Review descriptors and grant explicit permissions.
+  A tool schema cannot prove what the server will do.
+- **Audit data stays local.** The generated profile excludes raw arguments and full paths.
+  See [data flow and privacy](docs/architecture/06-data-flow-and-privacy.md) and
+  [private vulnerability reporting](SECURITY.md).
 
-See [offline policy authoring](docs/cli/README.md#explain-a-role-decision) to explain individual roles and create a closed policy from a capture.
+## Embed or contribute
 
-[Verify synthetic tool responses](docs/cli/command-contract.md#synthetic-results-in-16) and [filter structured results](docs/architecture/04-policy-model.md#structured-results-in-16) with v2 policies.
+All five packages were published to npm with provenance. See the
+[1.9.0 verification record](docs/ops/publications/1.9.0.recovery.json).
 
-## Source Files
+| Package | Use it for |
+| --- | --- |
+| [cli](packages/cli/README.md) | Run the proxy and inspect policies from a terminal |
+| [contracts](packages/contracts/README.md) | Share policy, decision and audit types |
+| [core](packages/core/README.md) | Evaluate policies and redact data without I/O |
+| [mcp-adapter](packages/mcp-adapter/README.md) | Interpret MCP calls and JSON-RPC envelopes |
+| [runtime](packages/proxy-runtime/README.md) | Embed stdio sessions and manage upstream processes |
 
-- AGENTS.md: agent working rules
-- CHECKLIST.md: checklist router
-- VALIDATION.md: validation names and reporting requirements
-- .agents/context-map.md: agent route map
-- docs/: design, operations, architecture, and engineering standards
-
-## Initial Product Direction
-
-Implemented foundation:
-
-- stdio MCP proxy through `mcp-security-proxy run`
-- deny-by-default sample policy
-- explicit MCP method allowlist
-- tool list filtering
-- tool call allow/deny decisions
-- path, command, and argument-level network policy matching
-- upstream error data and sensitive error-message redaction
-- JSON Lines audit events
-- hot-reloadable OpenFeature gating for optional ops metrics, isolated from every security decision
-- dry-run policy evaluation through `check-policy`, `inspect-tools`, and `eval-call`
-- read-only `config-snippet --target stdio-json` output with policy/profile validation and exact
-  upstream argv preservation
-- read-only Codex registration descriptors verified with a pinned Codex CLI and isolated temporary
-  `CODEX_HOME`
-- read-only project-scoped Gemini registration descriptors verified with a pinned Gemini CLI,
-  temporary home, and temporary project
-- bounded JSON-RPC frame size and parsed depth guards
-- stable decision evidence codes for audit consumers
-- embeddable runtime approval hook API for approval-required tool calls
-
-Still intentionally narrow:
-
-- only stdio transport is implemented
-- network policy is argument-level intent policy, not OS socket enforcement
-- opt-in one-time POSIX terminal approvals with `run --approval-ui terminal`
-- streaming `audit summary`, `audit tail` and `audit explain` plus optional log rotation
-- [CLI options and examples](docs/cli/command-contract.md)
-- the five `1.9.0` packages are published to npm with provenance; see the
-  [post-publication verification](docs/ops/publications/1.9.0.recovery.json)
-- product packages intentionally remain MCP SDK-free; pinned SDKs are used only as isolated
-  external compatibility clients
-
-## Non-Goals
-
-- Replacing OS sandboxing, containers, or endpoint security
-- Hosting an MCP server marketplace
-- Building an agent runtime
-- Storing secrets or raw tool arguments in audit logs
-- Supporting every MCP transport in the first version
-- Claiming to block network sockets or file access that bypasses MCP messages
-
-## Repository Hygiene
-
-.editorconfig, .gitattributes, and .gitignore are generated to keep line endings,
-binary diffs, local files, build outputs, caches, and secret files under control.
-
-## License and Security
-
-This repository is licensed under Apache-2.0. Security reporting and public/private data boundaries
-are documented in SECURITY.md.
-
-## Scope Notes
-
-Implementation direction is TypeScript with pnpm, recorded in
-docs/adr/0004-implementation-stack-direction.md. The current scaffold targets Node.js `>=24.0.0`
-and keeps the root workspace and testkit private. The published `1.9.0` release record names
-the five public npm packages and artifact boundaries, and the recovery record documents
-the completed npm release and provenance checks. ADR 0008 keeps product packages independent from
-MCP SDK runtime dependencies. The pinned external stdio client matrix is recorded in
-docs/adr/0007-external-client-compatibility-matrix.md and backed by tracked JavaScript and Python
-client fixture evidence. It is not a claim of compatibility with arbitrary MCP clients or servers.
-
-### Multiple local servers
-
-Use [one local manifest](fixtures/fleet/local.json) for common rules and per-server limits.
-Run `mcp-security-proxy fleet check --fleet fixtures/fleet/local.json` to review it.
-[Generate separate registrations](docs/cli/README.md#manage-independent-local-servers)
-or embed the [runtime supervisor](docs/library/public-api.md#unreleased-08-runtime-and-cli).
-Each connection has its own policy, tool names, request IDs and audit sink.
+See [development setup](DEVELOPMENT.md), [architecture](ARCHITECTURE.md),
+[host compatibility](docs/ops/ci.md#host-lifecycle-evidence) and [contributing](CONTRIBUTING.md).
