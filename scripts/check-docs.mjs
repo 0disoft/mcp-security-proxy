@@ -626,8 +626,7 @@ function checkQuickStartDocs() {
   const rootReadme = readFileSync(join(root, "README.md"), "utf8");
   const cliReadme = readFileSync(join(root, "packages/cli/README.md"), "utf8");
   const installCommand =
-    "npm install --global @0disoft/mcp-security-proxy-cli@1.9.0 " +
-    "@modelcontextprotocol/server-filesystem@2026.7.4";
+    "npm install --global @0disoft/mcp-security-proxy-cli@1.9.0 " + "@modelcontextprotocol/server-filesystem@2026.7.4";
 
   if (!rootReadme.includes(installCommand) || !rootReadme.includes("packages/cli/README.md#quick-start")) {
     failures.push("README.md: npm Quick Start must install exact versions and link the CLI onboarding contract");
