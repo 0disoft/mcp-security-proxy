@@ -1,10 +1,16 @@
 import type { ArgumentFact, SecretRule } from "@0disoft/mcp-security-proxy-contracts";
 
+const labelsByPolicy = new WeakMap<readonly string[], ReadonlySet<string>>();
+
 export function secretRuleMatches(rule: SecretRule, facts: readonly ArgumentFact[], mode: "allow" | "deny"): boolean {
   const secretFacts = facts.filter(
     (fact): fact is Extract<ArgumentFact, { readonly kind: "secret" }> => fact.kind === "secret"
   );
-  const labels = new Set(rule.labels.map((label) => normalizeSecretLabel(label)));
+  let labels = labelsByPolicy.get(rule.labels);
+  if (!labels) {
+    labels = new Set(rule.labels.map(normalizeSecretLabel));
+    if (Object.isFrozen(rule.labels)) labelsByPolicy.set(rule.labels, labels);
+  }
   const factMatches = (fact: Extract<ArgumentFact, { readonly kind: "secret" }>): boolean =>
     labels.has(normalizeSecretLabel(fact.label));
 
