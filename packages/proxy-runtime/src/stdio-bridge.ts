@@ -550,7 +550,9 @@ async function writeLine(stream: Writable, line: string): Promise<void> {
     stream.once("close", onClose);
     stream.write(`${line}\n`, (error?: Error | null) => {
       if (error) {
-        settle(() => reject(error));
+        // Writable invokes the callback before emitting its error event.
+        // Keep the listener through that event, with a fallback for callback-only failures.
+        setImmediate(onError, error);
         return;
       }
       settle(resolve);
